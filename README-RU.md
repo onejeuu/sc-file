@@ -21,6 +21,7 @@
 [docs-faq]: https://sc-file.readthedocs.io/ru/latest/faq.html
 [docs-formats]: https://sc-file.readthedocs.io/ru/latest/formats.html
 [docs-compile]: https://sc-file.readthedocs.io/ru/latest/compile.html
+[templates]: templates/
 
 <!-- Badges -->
 
@@ -137,6 +138,7 @@ print([bone.name for bone in model.scene.skeleton.bones])
 - `🐛` **Нашли баг?** [Создайте issue][issues]
 - `💻` **Скачать исполняемый файл:** [Последний релиз][releases]
 - `🔧` **Скомпилировать из исходников:** [Руководство по сборке][docs-compile]
+- `📜` **Бинарные шаблоны:** [Шаблоны для 010 Editor][templates]
 - `❤️` **Поддержать разработку:** [CloudTips][donate] · [NOWPayments][donate-nowpayments]
 
 ## 🤝 Благодарности

@@ -159,6 +159,9 @@
     "highpoly/animations/wpn_fp_aps.mcvd": [
       "weapons/models/weapons/aps/aps_hp.mcsb"
     ],
+    "highpoly/animations/wpn_fp_ar57.mcvd": [
+      "weapons/models/weapons/ar57/ar57.mcsb"
+    ],
     "highpoly/animations/wpn_fp_arx160.mcvd": [
       "weapons/models/weapons/arx160/arx160.mcsb"
     ],
@@ -248,6 +251,21 @@
     "highpoly/animations/wpn_fp_bolt.mcvd": [
       "weapons/models/weapons/bolt/bolt.mcsb"
     ],
+    "highpoly/animations/wpn_fp_bolt_banka.mcvd": [
+      "weapons/models/weapons/bolt/banka/banka.mcsb"
+    ],
+    "highpoly/animations/wpn_fp_bolt_banka_bazar.mcvd": [
+      "weapons/models/weapons/bolt/banka/bazar.mcsb"
+    ],
+    "highpoly/animations/wpn_fp_bolt_banka_burn.mcvd": [
+      "weapons/models/weapons/bolt/banka/burn.mcsb"
+    ],
+    "highpoly/animations/wpn_fp_bolt_banka_iznanka.mcvd": [
+      "weapons/models/weapons/bolt/banka/iznanka.mcsb"
+    ],
+    "highpoly/animations/wpn_fp_bolt_banka_spring.mcvd": [
+      "weapons/models/weapons/bolt/banka/spring.mcsb"
+    ],
     "highpoly/animations/wpn_fp_bolt_battery_big.mcvd": [
       "weapons/models/weapons/battery/battery.mcsb"
     ],
@@ -295,6 +313,9 @@
     ],
     "highpoly/animations/wpn_fp_cheytac300.mcvd": [
       "weapons/models/weapons/cheytac300/cheytac300.mcsb"
+    ],
+    "highpoly/animations/wpn_fp_chippa_rhino.mcvd": [
+      "weapons/models/weapons/chiappa_rhino/chiappa_rhino.mcsb"
     ],
     "highpoly/animations/wpn_fp_colt.mcvd": [
       "weapons/models/weapons/python/COLT_PYTHON.mcsb",
@@ -608,7 +629,9 @@
     "highpoly/animations/wpn_fp_hooker.mcvd": [
       "weapons/models/meleeweapons/zseva2020/hooker_hands.mcsb"
     ],
-    "highpoly/animations/wpn_fp_hp.mcvd": ["weapons/models/weapons/hp/hp.mcsb"],
+    "highpoly/animations/wpn_fp_hp.mcvd": [
+      "weapons/models/weapons/hp/hp.mcsb"
+    ],
     "highpoly/animations/wpn_fp_hp_9x39.mcvd": [
       "weapons/models/weapons/hp/hp.mcsb"
     ],
@@ -650,7 +673,8 @@
     ],
     "highpoly/animations/wpn_fp_katana.mcvd": [
       "weapons/models/meleeweapons/katana/katana.mcsb",
-      "weapons/models/meleeweapons/katana/style_halloween23/katana_halloween23.mcsb"
+      "weapons/models/meleeweapons/katana/style_halloween23/katana_halloween23.mcsb",
+      "weapons/models/meleeweapons/katana_tactical/style_winter27/katana_winter27.mcsb"
     ],
     "highpoly/animations/wpn_fp_katana_tactical.mcvd": [
       "weapons/models/meleeweapons/katana_tactical/katana_tactical.mcsb",
@@ -776,7 +800,9 @@
     "highpoly/animations/wpn_fp_m249.mcvd": [
       "weapons/models/weapons/m249/m249.mcsb"
     ],
-    "highpoly/animations/wpn_fp_m4.mcvd": ["weapons/models/weapons/m4/m4.mcsb"],
+    "highpoly/animations/wpn_fp_m4.mcvd": [
+      "weapons/models/weapons/m4/m4.mcsb"
+    ],
     "highpoly/animations/wpn_fp_m40a5.mcvd": [
       "weapons/models/weapons/m40/m40_anim.mcsb"
     ],
@@ -819,6 +845,9 @@
     ],
     "highpoly/animations/wpn_fp_mg34.mcvd": [
       "weapons/models/weapons/mg34/mg34.mcsb"
+    ],
+    "highpoly/animations/wpn_fp_mg3_winter27.mcvd": [
+      "weapons/models/weapons/mg3/style_winter27/mg3_winter27.mcsb"
     ],
     "highpoly/animations/wpn_fp_mg42.mcvd": [
       "weapons/models/weapons/MG42/mg42.mcsb"
@@ -1113,6 +1142,15 @@
     "highpoly/animations/wpn_fp_saiga_ravent_24.mcvd": [
       "weapons/models/weapons/saiga/style_spring24/saiga_spring24.mcsb"
     ],
+    "highpoly/animations/wpn_fp_sak1.mcvd": [
+      "weapons/models/weapons/sak1/sak1.mcsb"
+    ],
+    "highpoly/animations/wpn_fp_sak2.mcvd": [
+      "weapons/models/weapons/sak2/sak2.mcsb"
+    ],
+    "highpoly/animations/wpn_fp_sak3.mcvd": [
+      "weapons/models/weapons/sak3/sak3.mcsb"
+    ],
     "highpoly/animations/wpn_fp_scar_ssr.mcvd": [
       "weapons/models/weapons/scar_ssr/scar_ssr.mcsb"
     ],
@@ -1162,6 +1200,12 @@
     ],
     "highpoly/animations/wpn_fp_six12.mcvd": [
       "weapons/models/weapons/six12/six12.mcsb"
+    ],
+    "highpoly/animations/wpn_fp_six12_sd_winter27.mcvd": [
+      "weapons/models/weapons/six12/style_winter27/six12_sd_winter27.mcsb"
+    ],
+    "highpoly/animations/wpn_fp_six12_winter27.mcvd": [
+      "weapons/models/weapons/six12/style_winter27/six12_winter27.mcsb"
     ],
     "highpoly/animations/wpn_fp_sks.mcvd": [
       "weapons/models/weapons/sks/sks.mcsb"
@@ -1288,7 +1332,9 @@
     "highpoly/animations/wpn_fp_toz84.mcvd": [
       "weapons/models/weapons/toz84/toz84.mcsb"
     ],
-    "highpoly/animations/wpn_fp_tt.mcvd": ["weapons/models/weapons/tt/tt.mcsb"],
+    "highpoly/animations/wpn_fp_tt.mcvd": [
+      "weapons/models/weapons/tt/tt.mcsb"
+    ],
     "highpoly/animations/wpn_fp_tubus.mcvd": [
       "weapons/models/weapons/ability_items/tubus/tubus.mcsb"
     ],

@@ -31,6 +31,7 @@ class CubemapFlag(IntFlag):
 class DXGIFormat(IntFlag):
     FLOAT_R32G32B32A32 = 0x2
     FLOAT_R32G32B32 = 0x6
+    BC7_UNORM = 0x62
 
 
 class DXGIDimension(IntFlag):

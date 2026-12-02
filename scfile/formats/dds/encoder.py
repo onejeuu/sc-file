@@ -72,12 +72,20 @@ class DdsEncoder(Encoder[TextureContent]):
     def _add_dxgi(self):
         self.io.value(
             f"{5}{F.U32}",
-            DXGIFormat.FLOAT_R32G32B32A32,  # dxgiFormat
+            self._dxgi_format,  # dxgiFormat
             DXGIDimension.TEXTURE2D,  # resourceDimension
             0,  # miscFlag
             1,  # arraySize
             0,  # miscFlags2
         )
+
+    @property
+    def _dxgi_format(self) -> DXGIFormat:
+        match self.data.meta.format:
+            case b"BC7":
+                return DXGIFormat.BC7_UNORM
+            case _:
+                return DXGIFormat.FLOAT_R32G32B32A32
 
     @property
     def _flags(self) -> int:

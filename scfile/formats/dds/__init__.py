@@ -6,7 +6,7 @@ DDS Format.
 :Content: :class:`~scfile.content.base.TextureContent`
 :Suffix: ``.dds``
 :Support: ``✅ FULL``
-:Formats: ``DXT1``, ``DXT3``, ``DXT5``, ``RGBA8``, ``BGRA8``, ``DXN_X`` (``ATI1``), ``DXN_XY`` (``ATI2``), ``RGBA32F`` (``DX10``)
+:Formats: ``DXT1``, ``DXT3``, ``DXT5``, ``RGBA8``, ``BGRA8``, ``DXN_X`` (``ATI1``), ``DXN_XY`` (``ATI2``), ``RGBA32F`` (``DX10``), ``BC7`` (``DX10``)
 :Wiki: https://en.wikipedia.org/wiki/DirectDraw_Surface
 
 Usage Example::

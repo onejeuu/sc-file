@@ -64,7 +64,7 @@ class TextureContent(BaseContent):
                 return b"ATI1"
             case b"DXN_XY":
                 return b"ATI2"
-            case b"RGBA32F":
+            case b"RGBA32F" | b"BC7":
                 return b"DX10"
             case _:
                 return self.meta.format

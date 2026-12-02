@@ -9,5 +9,6 @@ SUPPORTED_FORMATS: list[Format] = [
     b"RGBA32F",
     b"DXN_X",
     b"DXN_XY",
+    b"BC7",
 ]
 """Supported texture pixel formats."""
