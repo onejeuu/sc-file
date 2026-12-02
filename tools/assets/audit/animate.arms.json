@@ -1143,13 +1143,13 @@
       "weapons/models/weapons/saiga/style_spring24/saiga_spring24.mcsb"
     ],
     "highpoly/animations/wpn_fp_sak1.mcvd": [
-      "weapons/models/weapons/sak1/sak1.mcsb"
+      "customitems/models/items/misc/wide_range_detectors/sak1/sak1.mcsb"
     ],
     "highpoly/animations/wpn_fp_sak2.mcvd": [
-      "weapons/models/weapons/sak2/sak2.mcsb"
+      "customitems/models/items/misc/wide_range_detectors/sak2/sak2.mcsb"
     ],
     "highpoly/animations/wpn_fp_sak3.mcvd": [
-      "weapons/models/weapons/sak3/sak3.mcsb"
+      "customitems/models/items/misc/wide_range_detectors/sak3/sak3.mcsb"
     ],
     "highpoly/animations/wpn_fp_scar_ssr.mcvd": [
       "weapons/models/weapons/scar_ssr/scar_ssr.mcsb"

@@ -5,8 +5,9 @@ from rich.console import Console
 
 from tools.cmd import tools
 
-from . import config, relations, runner
+from . import config, runner
 from .audit import Audit
+from .relations import NAMES as RELATION_NAMES
 
 
 @tools.command()
@@ -18,16 +19,16 @@ from .audit import Audit
 @click.option(
     "-F",
     "--formats",
-    type=click.Choice(config.FORMATS, case_sensitive=False),
+    type=click.Choice((*config.FORMATS, "all"), case_sensitive=False),
     multiple=True,
-    help="Formats to check. Repeat for multiple formats.",
+    help="Formats to check. Repeat for multiple formats or use -F all.",
 )
 @click.option(
     "-R",
     "--relations",
-    type=click.Choice(relations.NAMES, case_sensitive=False),
+    type=click.Choice((*RELATION_NAMES, "all"), case_sensitive=False),
     multiple=True,
-    help="Relations to check. Repeat for multiple relations.",
+    help="Relations to check. Repeat for multiple relations or use -R all.",
 )
 @click.option(
     "-W",
@@ -62,6 +63,10 @@ def audit(
     mdat_extended: bool | None,
     stats: bool | None,
 ) -> None:
+    if "all" in formats:
+        formats = config.FORMATS
+    if "all" in relations:
+        relations = RELATION_NAMES
     settings = config.resolve(path, formats, relations, workers, animation, mdat_extended, stats)
 
     try:

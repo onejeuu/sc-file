@@ -10,6 +10,7 @@
 [issues]: https://github.com/onejeuu/sc-file/issues
 [releases]: https://github.com/onejeuu/sc-file/releases
 [docs]: https://sc-file.readthedocs.io/en/latest
+[templates]: templates/
 [contact]: https://onejeuu.t.me
 [donate]: https://pay.cloudtips.ru/p/ecbf3144
 [donate-nowpayments]: https://nowpayments.io/donation/scfile
@@ -21,7 +22,6 @@
 [docs-faq]: https://sc-file.readthedocs.io/en/latest/faq.html
 [docs-formats]: https://sc-file.readthedocs.io/en/latest/formats.html
 [docs-compile]: https://sc-file.readthedocs.io/en/latest/compile.html
-[templates]: templates/
 
 <!-- Badges -->
 

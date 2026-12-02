@@ -1,6 +1,23 @@
-import pytest
+from types import SimpleNamespace
 
-from tools.cmd.audit import config
+import pytest
+from click.testing import CliRunner
+
+from tools.cmd.audit import command, config, relations
+
+
+def test_audit_selects_all_formats_and_relations(monkeypatch, tmp_path) -> None:
+    def run_audit(settings, console):
+        assert settings.formats == config.FORMATS
+        assert settings.relations == relations.NAMES
+        return SimpleNamespace(run=lambda: 0)
+
+    monkeypatch.setattr(config, "read", lambda: {})
+    monkeypatch.setattr(command, "Audit", run_audit)
+
+    result = CliRunner().invoke(command.audit, [str(tmp_path), "-F", "all", "-R", "all"])
+
+    assert result.exit_code == 0, result.exception
 
 
 def test_read_missing_config_is_empty(monkeypatch, tmp_path) -> None:
