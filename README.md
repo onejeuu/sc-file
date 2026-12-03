@@ -87,6 +87,8 @@ scfile.exe model.mcsb -F glb --skeleton
 ```
 
 This exports the model and its armature to GLB. \
+Add `--ik-json` to also write `model.ik.json` with detected IK chains for the
+Blender add-on in [`tools/blender`](tools/blender). \
 See the [usage guide][docs-usage] for other options.
 
 ### Install the Python package

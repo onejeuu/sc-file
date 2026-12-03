@@ -1,6 +1,6 @@
 """Library convert operations."""
 
-from . import animate, files, formats, mapcache, maptiles, paths, regions
+from . import animate, files, formats, ik, mapcache, maptiles, paths, regions
 from .animate import arms, body, face
 from .files import auto, manual
 from .formats import (
@@ -32,6 +32,7 @@ __all__ = (
     "face",
     "files",
     "formats",
+    "ik",
     "manual",
     "mapcache",
     "maptiles",

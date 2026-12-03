@@ -61,6 +61,12 @@ from scfile.options import Options
     is_flag=True,
 )
 @click.option(
+    "--ik-json",
+    "ik",
+    help="Export detected IK chains to a .ik.json sidecar.",
+    is_flag=True,
+)
+@click.option(
     "--on-conflict",
     type=params.Conflicts,
     default=OnConflict.REPLACE,
@@ -87,6 +93,7 @@ def convert(
     layout: OutputLayout,
     skeleton: bool,
     animation: bool,
+    ik: bool,
     workers: int | None,
     on_conflict: OnConflict,
     verbose: bool,
@@ -97,6 +104,7 @@ def convert(
     options = Options(
         skeleton=skeleton,
         animation=animation,
+        ik=ik,
         output_formats={ModelContent: model_format} if model_format else {},
         on_conflict=on_conflict,
     )
@@ -111,6 +119,9 @@ def convert(
         if unsupported:
             features = ", ".join(unsupported)
             warn(f"Requested model feature is not supported by {model_format.upper()}: {features}.")
+
+        if ik and model_format not in (FileFormat.GLB, FileFormat.FBX):
+            warn("IK sidecar requires a rigged model format: use GLB or FBX.")
 
     task = ConvertTask(
         sources=tuple(paths),

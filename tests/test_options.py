@@ -16,6 +16,13 @@ def test_animation() -> None:
     assert Options(animation=True).model_features == (Feature.SKELETON, Feature.ANIMATION)
 
 
+def test_ik() -> None:
+    assert not Options().ik
+    assert Options(ik=True).skeleton_enabled
+    assert Options(ik=True).model_features == (Feature.SKELETON,)
+    assert Options(ik=True).output_formats[ModelContent] is FileFormat.GLB
+
+
 def test_targets() -> None:
     assert Options().output_formats == DEFAULT_OUTPUT_FORMATS
     assert Options(skeleton=True).output_formats[ModelContent] is FileFormat.GLB

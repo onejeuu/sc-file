@@ -4,13 +4,14 @@ from pathlib import Path
 from typing import Optional
 
 from scfile import exceptions, types
-from scfile.content import BaseContent, TextureContent
-from scfile.core import Decoder, Encoder, Resources
+from scfile.content import BaseContent, ModelContent, TextureContent
+from scfile.content.models import Feature
+from scfile.core import Decoder, Encoder, ModelEncoder, Resources
 from scfile.formats import registry
 from scfile.io import StructReader, StructWriter
 from scfile.options import Options
 
-from . import paths
+from . import ik, paths
 
 
 def format(
@@ -72,6 +73,14 @@ def manual[
     with paths.stage(out) as tmp:
         with encoder(content, options, output=tmp, resources=resources) as enc:
             enc.encode()
+
+    if (
+        options.ik
+        and isinstance(content, ModelContent)
+        and issubclass(encoder, ModelEncoder)
+        and encoder.supports(Feature.SKELETON)
+    ):
+        ik.export(out, content, src)
 
     return out
 

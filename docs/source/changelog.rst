@@ -2,6 +2,40 @@
 📋 Changelog
 ==================================================
 
+.. _unreleased:
+
+Unreleased
+==================================================
+
+✨ Added
+----------------------------------------
+
+* ``scfile convert --ik-json``: writes a ``.ik.json`` sidecar with detected IK chains and helper bones.
+* ``Options.ik``: export IK sidecar next to converted models.
+* Blender add-on ``tools/blender/scfile_ik.py``: builds IK constraints from the sidecar.
+* **GUI:** ``IK JSON`` checkbox in the models format card.
+
+🐛 Fixed
+----------------------------------------
+
+* ``dist/scfile.exe`` no longer crashes with ``UnicodeEncodeError`` when the console uses a
+  legacy code page (for example cp1251) and progress markers cannot be encoded.
+* Blender add-on: limbs no longer flip inside the body. The rest chain is perfectly
+  straight, so Blender refused to bend it at all; the add-on now re-points bones at the
+  real joints and adds a tiny rest bend (about 2%) that gives the solver a stable plane.
+* Blender add-on: the pole CUBE now sits exactly on the pole helper bone. A hidden
+  aim, pushed ``0.6 × chain length`` off the chain axis, drives the constraint and
+  follows the cube. The helpers sit almost on the limb axis, so using them directly
+  collapsed the bend plane after a small movement and the limb turned inside out.
+* Blender add-on: rotating the shoulder no longer slides the limb like a piston.
+  IK goals are parented to the bone that owns the chain instead of the armature.
+* Blender add-on: added an ``IK On/Off`` switch (and ``All``) to pose a chain in FK
+  when IK is driving the bones.
+* Blender add-on: controls are grouped in an **SCFile IK Controls** collection and
+  drawn in front of the mesh; a new **Select target** button jumps from a limb bone
+  to its control. The helper and scaler bones are driven by IK, so they are not
+  controls.
+
 .. _v6.5.0:
 
 v6.5.0 (2026-12-02)

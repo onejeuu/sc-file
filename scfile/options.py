@@ -57,6 +57,9 @@ class Options:
     animation: bool = False
     """Handle built-in animation clips from models."""
 
+    ik: bool = False
+    """Export detected IK chains to a sidecar JSON file."""
+
     ol_max_mipmaps: int | None = None
     """Maximum texture mipmaps to decode. Use zero to parse header metadata only."""
 
@@ -105,7 +108,7 @@ class Options:
     def skeleton_enabled(self) -> bool:
         """Return whether skeleton data is needed."""
 
-        return self.skeleton or self.animation
+        return self.skeleton or self.animation or self.ik
 
     @property
     def model_features(self) -> Features:
