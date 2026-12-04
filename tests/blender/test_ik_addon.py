@@ -6,6 +6,7 @@ without the editor. They are skipped when ``bpy`` is not installed.
 
 import importlib.util
 import json
+import math
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -241,7 +242,7 @@ SYNTHETIC = {
             "bones": ["upper", "lower"],
             "ik_bone": "lower",
             "chain_count": 2,
-            "target": {"bone": "target"},
+            "target": {"bone": "foot"},
             "pole": {"bone": "helper"},
         }
     ],
@@ -282,10 +283,15 @@ def synthetic(bpy, tmp_path: Path):
     helper.tail = (0.0, 0.1, 0.5)
     helper.parent = upper
 
-    target = bones.new("target")
+    target = bones.new("foot")
     target.head = (0.0, 0.0, 0.2)
     target.tail = (0.0, 0.0, 0.1)
     target.parent = lower
+
+    toe = bones.new("toe")
+    toe.head = (0.0, 0.0, 0.1)
+    toe.tail = (0.0, 0.06, 0.06)
+    toe.parent = target
 
     bpy.ops.object.mode_set(mode="OBJECT")
 
@@ -314,7 +320,7 @@ def test_pole_cube_sits_on_helper_bone(bpy, synthetic) -> None:
 
     cube = bpy.data.objects.get("SCFILE_IK_leg.left_POLE")
     assert cube is not None
-    assert cube.empty_display_type == "CUBE"
+    assert cube.empty_display_type == "SINGLE_ARROW"
 
     helper = arm.matrix_world @ arm.data.bones["helper"].head_local
     assert (cube.matrix_world.translation - helper).length < 1e-4
@@ -338,8 +344,9 @@ def test_aim_follows_the_cube(bpy, synthetic) -> None:
     aim = constraint.pole_target
 
     before = aim.matrix_world.translation.copy()
-    moved = cube.matrix_world.translation + Vector((0.1, 0.0, 0.0))
-    cube.matrix_world = Matrix.Translation(moved)
+    moved = cube.matrix_world.copy()
+    moved.translation = cube.matrix_world.translation + Vector((0.1, 0.0, 0.0))
+    cube.matrix_world = moved
     bpy.context.view_layer.update()
 
     delta = aim.matrix_world.translation - before
@@ -453,3 +460,176 @@ def test_toggle_ik(bpy, synthetic) -> None:
     assert constraint.enabled
 
     bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def test_foot_controls_created(bpy, synthetic) -> None:
+    """Legs get circle handles for the foot and the toe."""
+
+    _, arm = synthetic
+    foot = bpy.data.objects["SCFILE_IK_leg.left_FOOT"]
+    toe = bpy.data.objects["SCFILE_IK_leg.left_TOE"]
+
+    assert foot.empty_display_type == "CIRCLE"
+    assert toe.empty_display_type == "CIRCLE"
+    assert foot.parent_bone == "lower"
+    assert toe.parent_bone == "foot"
+
+    foot_constraint = next(c for c in arm.pose.bones["foot"].constraints if c.name == "scfile_ik_foot_leg.left")
+    toe_constraint = next(c for c in arm.pose.bones["toe"].constraints if c.name == "scfile_ik_toe_leg.left")
+
+    assert foot_constraint.target == foot
+    assert toe_constraint.target == toe
+    assert foot_constraint.enabled
+    assert toe_constraint.enabled
+
+
+def test_foot_control_rotates_foot(bpy, synthetic) -> None:
+    """Rotating the circle must pitch the foot without touching the bone."""
+
+    from mathutils import Quaternion
+
+    _, arm = synthetic
+    control = bpy.data.objects["SCFILE_IK_leg.left_FOOT"]
+    rest = arm.data.bones["foot"].matrix_local.to_quaternion()
+
+    control.rotation_quaternion = control.rotation_quaternion @ Quaternion((1.0, 0.0, 0.0), math.radians(25.0))
+    bpy.context.view_layer.update()
+
+    evaluated = arm.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    posed = evaluated.pose.bones["foot"].matrix.to_quaternion()
+    angle = math.degrees(rest.rotation_difference(posed).angle)
+
+    assert abs(angle - 25.0) < 2.0, angle
+
+
+def test_foot_controls_toggle(bpy, synthetic) -> None:
+    _, arm = synthetic
+    constraint = next(c for c in arm.pose.bones["foot"].constraints if c.name == "scfile_ik_foot_leg.left")
+
+    assert constraint.enabled
+    assert bpy.ops.scfile.toggle_foot_controls() == {"FINISHED"}
+    assert not constraint.enabled
+    assert bpy.ops.scfile.toggle_foot_controls() == {"FINISHED"}
+    assert constraint.enabled
+
+
+def test_toggle_ik_snaps_to_fk_pose(bpy, synthetic) -> None:
+    """Enabling IK after FK posing must keep the pose, not jump to the old goal."""
+
+    _, arm = synthetic
+    constraint = _constraint(arm)
+
+    bpy.context.view_layer.objects.active = arm
+    arm.select_set(True)
+    bpy.ops.object.mode_set(mode="POSE")
+    arm.data.bones.active = arm.data.bones["lower"]
+
+    assert bpy.ops.scfile.toggle_ik() == {"FINISHED"}
+    assert not constraint.enabled
+
+    upper = arm.pose.bones["upper"]
+    upper.rotation_mode = "XYZ"
+    upper.rotation_euler = (math.radians(30.0), 0.0, 0.0)
+    bpy.context.view_layer.update()
+
+    evaluated = arm.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    before = arm.matrix_world @ evaluated.pose.bones["lower"].tail
+
+    assert bpy.ops.scfile.toggle_ik() == {"FINISHED"}
+    bpy.context.view_layer.update()
+
+    evaluated = arm.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    after = arm.matrix_world @ evaluated.pose.bones["lower"].tail
+
+    assert (after - before).length < 2e-3, (after - before).length
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def test_reset_restores_controls_and_pose(bpy, synthetic) -> None:
+    from mathutils import Matrix, Vector
+
+    _, arm = synthetic
+    constraint = _constraint(arm)
+    target = constraint.target
+    rest = target.matrix_world.translation.copy()
+
+    target.matrix_world = Matrix.Translation(target.matrix_world.translation + Vector((0.1, 0.05, 0.0)))
+    upper = arm.pose.bones["upper"]
+    upper.rotation_mode = "XYZ"
+    upper.rotation_euler = (0.2, 0.0, 0.0)
+    foot = arm.pose.bones["foot"]
+    foot.rotation_mode = "XYZ"
+    foot.rotation_euler = (0.25, 0.0, 0.0)
+    bpy.context.view_layer.update()
+
+    assert bpy.ops.scfile.reset_ik() == {"FINISHED"}
+    bpy.context.view_layer.update()
+
+    assert (target.matrix_world.translation - rest).length < 1e-4
+    assert upper.matrix_basis == Matrix.Identity(4)
+    assert foot.matrix_basis == Matrix.Identity(4)
+
+
+def test_hide_helpers_and_colors(bpy, synthetic) -> None:
+    _, arm = synthetic
+    helper = arm.data.bones["helper"]
+    pose = arm.pose.bones["helper"]
+
+    assert helper.hide
+    assert helper.hide_select
+    assert tuple(pose.lock_location) == (True, True, True)
+    assert tuple(pose.lock_rotation) == (True, True, True)
+    assert arm.data.show_bone_colors
+    assert arm.data.bones["upper"].color.palette == "CUSTOM"
+    assert arm.data.bones["upper"].color.custom.normal[0] > arm.data.bones["upper"].color.custom.normal[1]
+
+    assert bpy.ops.scfile.hide_helpers() == {"FINISHED"}
+    assert not helper.hide
+    assert tuple(pose.lock_location) == (False, False, False)
+    assert tuple(pose.lock_rotation) == (False, False, False)
+
+
+def test_check_rig_reports_every_chain(bpy, synthetic) -> None:
+    _, arm = synthetic
+
+    assert bpy.ops.scfile.check_rig() == {"FINISHED"}
+    report = bpy.context.scene.get("scfile_ik_report")
+
+    assert report
+    assert "leg.left" in report
+
+
+def test_select_controls_by_chain_name(bpy, synthetic) -> None:
+    _, arm = synthetic
+
+    bpy.context.view_layer.objects.active = arm
+    arm.select_set(True)
+
+    assert bpy.ops.scfile.select_ik_controls(chain_name="leg.left") == {"FINISHED"}
+    assert bpy.context.view_layer.objects.active == _constraint(arm).target
+
+
+def test_auto_pole_stores_angle(bpy, synthetic) -> None:
+    _, arm = synthetic
+    constraint = _constraint(arm)
+
+    assert bpy.ops.scfile.auto_pole(chain_name="leg.left") == {"FINISHED"}
+    assert "scfile_ik_pole_angle" in constraint.target
+
+
+def test_reimport_replaces_foot_controls(bpy, synthetic, tmp_path: Path) -> None:
+    """Re-importing must not stack IK, foot or toe constraints."""
+
+    sidecar = tmp_path / "synthetic.ik.json"
+    assert bpy.ops.scfile.import_ik_json(filepath=str(sidecar)) == {"FINISHED"}
+
+    _, arm = synthetic
+    ik = [c for pb in arm.pose.bones for c in pb.constraints if c.name.startswith("scfile_ik_")]
+
+    def count(prefix: str) -> int:
+        return sum(1 for constraint in ik if constraint.name.startswith(prefix))
+
+    assert count("scfile_ik_foot_") == 1
+    assert count("scfile_ik_toe_") == 1
+    assert sum(1 for c in ik if c.type == "IK") == 1
+    assert len([o for o in bpy.data.objects if o.name.startswith("SCFILE_IK_")]) == 5

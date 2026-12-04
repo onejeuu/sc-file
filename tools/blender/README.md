@@ -26,6 +26,10 @@ desktop app the same option is available as the **IK JSON** checkbox.
 3. Select `tools/blender/scfile_ik.py`.
 4. Enable **SCFile IK Rig**.
 
+The add-on is a standalone file and is **not** bundled with `dist/scfile.exe`.
+After updating `scfile`, reinstall `tools/blender/scfile_ik.py` so Blender picks
+up the new version.
+
 ## Use it
 
 1. Import the converted `model.glb` or `model.fbx`.
@@ -36,14 +40,16 @@ desktop app the same option is available as the **IK JSON** checkbox.
 The add-on creates, in a collection called **SCFile IK Controls**:
 
 - a **SPHERE** empty at the chain target (hand, foot or the end of the limb);
-- a **CUBE** empty exactly on the pole helper bone (`*_elbow_helper`,
-  `*_knee_helper`);
+- an **ARROW** empty exactly on the pole helper bone (`*_elbow_helper`,
+  `*_knee_helper`), pointing towards the bending plane;
+- **CIRCLE** empties for the foot and toe of every leg;
 - an `IK` constraint on the lower limb bone (`*_forearm`, `*_calf`).
 
 The controls are drawn **in front** of the mesh, so they stay clickable even
-inside the body. The SPHERE and the CUBE are parented to the bone that **owns**
+inside the body. The SPHERE and the ARROW are parented to the bone that **owns**
 the chain (the shoulder for arms, the pelvis for legs), not to the armature and
-not inside the chain. This matters:
+not inside the chain. The foot circle follows the calf and the toe circle
+follows the foot, so they stay on the joint when the leg moves. This matters:
 
 - an armature-parented goal stays fixed in space, so rotating the shoulder
   drags the limb towards it and it slides like a piston;
@@ -68,15 +74,31 @@ the solver overwrites them. They are outputs, not controls.
 Use the controls instead:
 
 - grab the **SPHERE target empty** to move the hand or foot;
-- grab the **CUBE pole empty** to twist the bending plane (it sits on the pole
+- grab the **ARROW pole empty** to twist the bending plane (it sits on the pole
   helper bone at the elbow/knee);
+- rotate the **CIRCLE foot empty** to pitch or roll the foot, and the **CIRCLE
+  toe empty** for the toe (the circles are `Copy Rotation` handles, they do not
+  move the bone);
 - select any bone of the limb and press **Select target** in the `SCFile`
   sidebar to jump to its control;
-- **Select target > All** selects every control at once.
+- **Select target > All** selects every target at once.
 
 To pose the whole limb by rotating bones, switch the chain to FK with the
 **IK On/Off** button (select a forearm or calf bone first, or use **All**).
-Switch it back to IK to keep the current pose as the new goal.
+
+### Switching between FK and IK
+
+IK overrides the chain bones, so FK editing only works with the chain disabled.
+When you re-enable it, the add-on **snaps each target onto the current limb
+tip** before turning the constraint back on. The pose therefore stays where you
+left it instead of jumping back to the old goal.
+
+- **Snap to pose** moves the targets onto the current limb tips without
+  changing the IK state.
+- **Reset pose** puts the controls and the chain bones back to the rest pose,
+  and restores the stored pole angle.
+- The **Chains** box lists every chain with its own checkbox, target selector,
+  reset button, pole-angle slider, **Auto** pole solver and **Stretch** toggle.
 
 ## Pole angle and flips
 
@@ -92,18 +114,33 @@ therefore:
 2. **Auto pole angle** pulls the target inwards, sweeps `pole_angle` over
    `-180..180` (then refines to 0.1°), and keeps the angle whose elbow/knee
    lands on the pole side.
-3. The visible **CUBE** sits exactly on the pole helper bone. A hidden aim is
+3. The visible **ARROW** sits exactly on the pole helper bone. A hidden aim is
    pushed **0.6 × chain length** off the chain axis in the same direction, and
    the constraint follows that aim. In these rigs the helper sits almost on the
    limb axis, so using it directly collapsed the bend plane after a small
    movement and the limb flipped inside out. Because the aim is a child of the
-   cube, moving the cube moves the bend plane with it.
+   arrow, moving the arrow moves the bend plane with it.
 
 The rest pose is preserved: with the target at its rest position the IK result
 matches the imported pose.
 
 If the result is still off, disable **Auto pole angle** and tune the constraint
-by hand.
+by hand, or use the per-chain **Pole** slider / **Auto** button in the panel.
+
+## Rig check
+
+**Check rig** sweeps every chain and reports problems in the panel:
+
+- `out of reach` — the target is farther than the chain can stretch;
+- `straight rest chain` — the rest bones are collinear, so IK cannot pick a
+  bend direction;
+- `N flip(s)` — the elbow/knee crossed the pole plane during the sweep;
+- `reach error` — the limb tip did not reach the target.
+
+**Hide helpers** toggles the helper and scaler bones that IK drives and locks
+them in pose mode, so they cannot be moved by hand. The panel also colours
+driven bones red, targets yellow and helpers grey, and groups them into the bone
+collections **SCFile IK Driven**, **SCFile IK Targets** and **SCFile Helpers**.
 
 ## Verified behaviour
 
@@ -112,8 +149,8 @@ synthetic two-bone chain through the `bpy` wheel and assert that:
 
 - the rest pose is preserved with IK enabled;
 - a moved target is reached exactly;
-- the pole CUBE sits exactly on the pole helper bone;
-- the hidden pole aim is pushed clearly off the chain axis and follows the cube;
+- the pole ARROW sits exactly on the pole helper bone;
+- the hidden pole aim is pushed clearly off the chain axis and follows the arrow;
 - the elbow/knee never crosses to the wrong side of the pole, even when the
   target moves towards it;
 - bone lengths never change;
@@ -121,6 +158,11 @@ synthetic two-bone chain through the `bpy` wheel and assert that:
 - the limb stays rigid when the shoulder rotates;
 - **Select target** jumps from a limb bone to the matching control;
 - **IK On/Off** disables and re-enables the constraint;
+- re-enabling IK after FK posing keeps the limb tip within 2 mm (snap);
+- **Snap to pose** and **Reset pose** restore targets and chain bones;
+- **Check rig** reports every chain;
+- **Hide helpers** and the bone colours apply to the right bones;
+- foot and toe circles are created and rotate the bones;
 - re-importing replaces the setup instead of stacking duplicates.
 
 Install `bpy` to run them:

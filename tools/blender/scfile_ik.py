@@ -23,7 +23,7 @@ from mathutils import Matrix, Vector
 bl_info = {
     "name": "SCFile IK Rig",
     "author": "sc-file",
-    "version": (0, 1, 0),
+    "version": (0, 2, 0),
     "blender": (4, 0, 0),
     "location": "View3D > Sidebar > SCFile, File > Import",
     "description": "Apply IK chains exported from STALCRAFT models by scfile",
@@ -34,6 +34,18 @@ SCHEMA = "scfile.ik/1"
 CONSTRAINT_PREFIX = "scfile_ik_"
 OBJECT_PREFIX = "SCFILE_IK_"
 CONTROL_COLLECTION = "SCFile IK Controls"
+
+DRIVEN_COLLECTION = "SCFile IK Driven"
+TARGET_COLLECTION = "SCFile IK Targets"
+HELPER_COLLECTION = "SCFile Helpers"
+BONE_COLLECTIONS = (DRIVEN_COLLECTION, TARGET_COLLECTION, HELPER_COLLECTION)
+
+FOOT_CONSTRAINT_PREFIX = f"{CONSTRAINT_PREFIX}foot_"
+TOE_CONSTRAINT_PREFIX = f"{CONSTRAINT_PREFIX}toe_"
+
+COLOR_DRIVEN = (1.0, 0.22, 0.22)
+COLOR_TARGET = (1.0, 0.75, 0.15)
+COLOR_HELPER = (0.35, 0.35, 0.35)
 
 
 def _load(path: str) -> dict:
@@ -55,11 +67,127 @@ def _find_armature(context: bpy.types.Context, name: str) -> bpy.types.Object:
     if active is not None and active.type == "ARMATURE":
         return active
 
+    pose_bone = context.active_pose_bone
+    if pose_bone is not None:
+        armature = pose_bone.id_data
+        if armature is not None and armature.type == "ARMATURE":
+            return armature
+
+    # A control empty is parented to the armature; use it as a hint.
+    if active is not None and active.parent is not None and active.parent.type == "ARMATURE":
+        return active.parent
+
+    for selected in context.selected_objects:
+        if selected.type == "ARMATURE":
+            return selected
+
     armatures = [item for item in context.scene.objects if item.type == "ARMATURE"]
     if len(armatures) == 1:
         return armatures[0]
 
     raise ValueError("Select an armature object or pass its exact name in the IK document.")
+
+
+def _document(armature: bpy.types.Object) -> dict:
+    raw = armature.get("scfile_ik_document")
+
+    if not raw:
+        return {}
+
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):
+        return {}
+
+
+def _remember_bone(bone: bpy.types.Bone) -> None:
+    if "scfile_ik_orig_palette" in bone:
+        return
+
+    bone["scfile_ik_orig_palette"] = bone.color.palette
+    bone["scfile_ik_orig_normal"] = list(bone.color.custom.normal)
+    bone["scfile_ik_orig_select"] = list(bone.color.custom.select)
+    bone["scfile_ik_orig_active"] = list(bone.color.custom.active)
+    bone["scfile_ik_orig_hide"] = bool(bone.hide)
+    bone["scfile_ik_orig_hide_select"] = bool(bone.hide_select)
+
+
+def _restore_bones(armature: bpy.types.Object) -> None:
+    for bone in armature.data.bones:
+        if "scfile_ik_orig_palette" not in bone:
+            continue
+
+        bone.color.palette = bone["scfile_ik_orig_palette"]
+        bone.color.custom.normal = list(bone["scfile_ik_orig_normal"])
+        select = bone.get("scfile_ik_orig_select")
+        active = bone.get("scfile_ik_orig_active")
+        if select is not None:
+            bone.color.custom.select = list(select)
+        if active is not None:
+            bone.color.custom.active = list(active)
+        bone.hide = bool(bone["scfile_ik_orig_hide"])
+        bone.hide_select = bool(bone["scfile_ik_orig_hide_select"])
+
+        for key in (
+            "scfile_ik_orig_palette",
+            "scfile_ik_orig_normal",
+            "scfile_ik_orig_select",
+            "scfile_ik_orig_active",
+            "scfile_ik_orig_hide",
+            "scfile_ik_orig_hide_select",
+        ):
+            if key in bone:
+                del bone[key]
+
+
+def _lock_pose_bone(pose_bone: bpy.types.PoseBone) -> None:
+    """Lock a helper so it cannot be moved by hand while IK drives it."""
+
+    if "scfile_ik_locked" in pose_bone:
+        return
+
+    pose_bone["scfile_ik_locked"] = True
+    pose_bone["scfile_ik_lock_state"] = [
+        *[bool(value) for value in pose_bone.lock_location],
+        *[bool(value) for value in pose_bone.lock_rotation],
+        *[bool(value) for value in pose_bone.lock_scale],
+    ]
+    pose_bone.lock_location = (True, True, True)
+    pose_bone.lock_rotation = (True, True, True)
+    pose_bone.lock_scale = (True, True, True)
+
+
+def _unlock_pose_bone(pose_bone: bpy.types.PoseBone) -> None:
+    state = pose_bone.get("scfile_ik_lock_state")
+
+    if state is not None and len(state) == 9:
+        pose_bone.lock_location = tuple(bool(value) for value in state[0:3])
+        pose_bone.lock_rotation = tuple(bool(value) for value in state[3:6])
+        pose_bone.lock_scale = tuple(bool(value) for value in state[6:9])
+
+    for key in ("scfile_ik_locked", "scfile_ik_lock_state"):
+        if key in pose_bone:
+            del pose_bone[key]
+
+
+def _unlock_pose_bones(armature: bpy.types.Object) -> None:
+    for pose_bone in armature.pose.bones:
+        if "scfile_ik_locked" in pose_bone:
+            _unlock_pose_bone(pose_bone)
+
+
+def _belongs_to(obj: bpy.types.Object, armature: bpy.types.Object) -> bool:
+    """Return True when ``obj`` is parented to ``armature`` directly or through a control."""
+
+    seen: set[str] = set()
+
+    while obj is not None and obj.name not in seen:
+        if obj == armature:
+            return True
+        seen.add(obj.name)
+        obj = obj.parent
+
+    return False
 
 
 def _clear(armature: bpy.types.Object) -> None:
@@ -68,9 +196,22 @@ def _clear(armature: bpy.types.Object) -> None:
             if constraint.name.startswith(CONSTRAINT_PREFIX):
                 pose_bone.constraints.remove(constraint)
 
-    for obj in list(bpy.data.objects):
-        if obj.name.startswith(OBJECT_PREFIX):
-            bpy.data.objects.remove(obj, do_unlink=True)
+    doomed = [
+        obj
+        for obj in bpy.data.objects
+        if obj.name.startswith(OBJECT_PREFIX) and _belongs_to(obj, armature)
+    ]
+
+    for obj in doomed:
+        bpy.data.objects.remove(obj, do_unlink=True)
+
+    _unlock_pose_bones(armature)
+    _restore_bones(armature)
+
+    for name in BONE_COLLECTIONS:
+        collection = armature.data.collections.get(name)
+        if collection is not None:
+            armature.data.collections.remove(collection)
 
     collection = bpy.data.collections.get(CONTROL_COLLECTION)
     if collection is not None and not collection.objects:
@@ -107,11 +248,133 @@ def _empty(
     obj.empty_display_type = display
     obj.empty_display_size = size
     obj.show_in_front = True
+    obj.show_name = True
+    obj.rotation_mode = "QUATERNION"
     obj.parent = armature
     obj.matrix_parent_inverse = Matrix.Identity(4)
     obj.location = location
 
     return obj
+
+
+def _remember_rest(obj: bpy.types.Object) -> None:
+    """Store the control's local transform so Reset can restore it."""
+
+    obj["scfile_ik_rest_basis"] = [value for row in obj.matrix_basis for value in row]
+
+
+def _restore_rest(obj: bpy.types.Object) -> None:
+    data = obj.get("scfile_ik_rest_basis")
+
+    if not data:
+        return
+
+    rows = [tuple(data[index : index + 4]) for index in range(0, 16, 4)]
+    obj.matrix_basis = Matrix(rows)
+
+
+def _bone_collection(armature: bpy.types.Object, name: str) -> bpy.types.BoneCollection:
+    collection = armature.data.collections.get(name)
+
+    if collection is None:
+        collection = armature.data.collections.new(name)
+
+    return collection
+
+
+def _assign_bone(collection: bpy.types.BoneCollection, bone: bpy.types.Bone) -> None:
+    if collection.bones.get(bone.name) is None:
+        collection.assign(bone)
+
+
+def _set_bone_color(bone: bpy.types.Bone, color: tuple[float, float, float]) -> None:
+    _remember_bone(bone)
+
+    bone.color.palette = "CUSTOM"
+    bone.color.custom.normal = color
+    bone.color.custom.select = tuple(min(1.0, value * 1.35) for value in color)
+    bone.color.custom.active = tuple(min(1.0, value * 1.6) for value in color)
+
+
+def _helper_names(armature: bpy.types.Object, document: dict) -> list[str]:
+    chain_bones: set[str] = set()
+    helpers: set[str] = set()
+
+    for chain in document.get("chains", []):
+        chain_bones.update(chain.get("bones", []))
+        pole = (chain.get("pole") or {}).get("bone")
+        if pole:
+            helpers.add(pole)
+
+    for bone in armature.data.bones:
+        lowered = bone.name.lower()
+        if "helper" in lowered or "scaler" in lowered:
+            helpers.add(bone.name)
+
+    helpers -= chain_bones
+    return sorted(name for name in helpers if name in armature.data.bones)
+
+
+def _decorate(
+    context: bpy.types.Context,
+    armature: bpy.types.Object,
+    document: dict,
+    *,
+    color: bool,
+    hide_helpers: bool,
+) -> None:
+    """Colour the bones by role and optionally hide the helper bones."""
+
+    driven = _bone_collection(armature, DRIVEN_COLLECTION)
+    targets = _bone_collection(armature, TARGET_COLLECTION)
+    helpers = _bone_collection(armature, HELPER_COLLECTION)
+
+    chain_bones: list[str] = []
+    target_bones: list[str] = []
+
+    for chain in document.get("chains", []):
+        chain_bones.extend(chain.get("bones", []))
+        target = (chain.get("target") or {}).get("bone")
+        if target:
+            target_bones.append(target)
+
+    helper_bones = set(_helper_names(armature, document))
+
+    if hasattr(armature.data, "show_bone_colors"):
+        armature.data.show_bone_colors = True
+
+    for name in chain_bones:
+        bone = armature.data.bones.get(name)
+        if bone is None:
+            continue
+        _assign_bone(driven, bone)
+        if color:
+            _set_bone_color(bone, COLOR_DRIVEN)
+
+    for name in target_bones:
+        bone = armature.data.bones.get(name)
+        if bone is None:
+            continue
+        _assign_bone(targets, bone)
+        if color and name not in helper_bones:
+            _set_bone_color(bone, COLOR_TARGET)
+
+    for name in helper_bones:
+        bone = armature.data.bones.get(name)
+        if bone is None:
+            continue
+        _assign_bone(helpers, bone)
+        if color:
+            _set_bone_color(bone, COLOR_HELPER)
+        if hide_helpers:
+            _remember_bone(bone)
+            bone.hide = True
+            bone.hide_select = True
+            pose_bone = armature.pose.bones.get(name)
+            if pose_bone is not None:
+                _lock_pose_bone(pose_bone)
+
+    context.view_layer.update()
 
 
 def _parent_keep_world(
@@ -450,6 +713,397 @@ def _pole_position(
     return lower.head_local + sideways * (chain_length * POLE_OFFSET)
 
 
+def _toe_bone(armature: bpy.types.Object, foot_name: str) -> bpy.types.Bone | None:
+    candidates = [
+        foot_name.replace("foot", "toe"),
+        foot_name.replace("Foot", "Toe"),
+    ]
+
+    foot = armature.data.bones.get(foot_name)
+    if foot is not None:
+        for child in foot.children:
+            if "toe" in child.name.lower():
+                candidates.append(child.name)
+
+    for name in candidates:
+        bone = armature.data.bones.get(name)
+        if bone is not None:
+            return bone
+
+    return None
+
+
+def _apply_foot(
+    context: bpy.types.Context,
+    armature: bpy.types.Object,
+    chain: dict,
+    collection: bpy.types.Collection,
+    label: str,
+) -> None:
+    """Add a rotation handle for the foot and, when present, the toe.
+
+    The foot stays outside the IK chain, so it can be rotated freely. A Copy
+    Rotation constraint with world space keeps the handle aligned with the
+    bone at rest and lets the user pitch/roll the foot without touching bones.
+    """
+
+    target_name = (chain.get("target") or {}).get("bone")
+
+    if not target_name or "foot" not in target_name.lower():
+        return
+
+    foot = armature.data.bones.get(target_name)
+    bones = [name for name in chain.get("bones", []) if name in armature.data.bones]
+
+    if foot is None or not bones:
+        return
+
+    lower_name = bones[-1]
+    direction = foot.tail_local - foot.head_local
+
+    if direction.length < 1e-6:
+        return
+
+    direction.normalize()
+    foot_local = foot.head_local + direction * (foot.length * 0.35)
+    foot_world = armature.matrix_world @ foot.matrix_local
+    foot_world.translation = armature.matrix_world @ foot_local
+
+    foot_control = _empty(
+        context,
+        armature,
+        collection,
+        f"{OBJECT_PREFIX}{label}_FOOT",
+        foot_local,
+        max(foot.length * 0.5, 0.02),
+        display="CIRCLE",
+    )
+    foot_control.matrix_world = foot_world
+    _bone_parent(context, armature, foot_control, lower_name)
+    _remember_rest(foot_control)
+
+    constraint = armature.pose.bones[foot.name].constraints.new("COPY_ROTATION")
+    constraint.name = f"{FOOT_CONSTRAINT_PREFIX}{label}"
+    constraint.target = foot_control
+    constraint.target_space = "WORLD"
+    constraint.owner_space = "WORLD"
+    constraint.mix_mode = "REPLACE"
+
+    toe = _toe_bone(armature, foot.name)
+
+    if toe is None:
+        return
+
+    toe_direction = toe.tail_local - toe.head_local
+
+    if toe_direction.length < 1e-6:
+        return
+
+    toe_direction.normalize()
+    toe_local = toe.head_local + toe_direction * (toe.length * 0.35)
+    toe_world = armature.matrix_world @ toe.matrix_local
+    toe_world.translation = armature.matrix_world @ toe_local
+
+    toe_control = _empty(
+        context,
+        armature,
+        collection,
+        f"{OBJECT_PREFIX}{label}_TOE",
+        toe_local,
+        max(toe.length * 0.5, 0.015),
+        display="CIRCLE",
+    )
+    toe_control.matrix_world = toe_world
+    _bone_parent(context, armature, toe_control, foot.name)
+    _remember_rest(toe_control)
+
+    constraint = armature.pose.bones[toe.name].constraints.new("COPY_ROTATION")
+    constraint.name = f"{TOE_CONSTRAINT_PREFIX}{label}"
+    constraint.target = toe_control
+    constraint.target_space = "WORLD"
+    constraint.owner_space = "WORLD"
+    constraint.mix_mode = "REPLACE"
+
+
+def _constraint_for(armature: bpy.types.Object, name: str):
+    wanted = f"{CONSTRAINT_PREFIX}{name}"
+
+    for pose_bone in armature.pose.bones:
+        for constraint in pose_bone.constraints:
+            if constraint.name == wanted:
+                return constraint
+
+    return None
+
+
+def _constraint_pairs(armature: bpy.types.Object) -> list[tuple[bpy.types.PoseBone, bpy.types.Constraint]]:
+    return [
+        (pose_bone, constraint)
+        for pose_bone in armature.pose.bones
+        for constraint in pose_bone.constraints
+        if constraint.type == "IK" and constraint.name.startswith(CONSTRAINT_PREFIX)
+    ]
+
+
+def _pairs_for_chain(armature: bpy.types.Object, name: str):
+    wanted = f"{CONSTRAINT_PREFIX}{name}"
+    return [(pose_bone, constraint) for pose_bone, constraint in _constraint_pairs(armature) if constraint.name == wanted]
+
+
+def _pairs_for_bone(armature: bpy.types.Object, bone_name: str):
+    return [
+        (pose_bone, constraint)
+        for pose_bone, constraint in _constraint_pairs(armature)
+        if _chain_has(armature, pose_bone.name, constraint.chain_count, bone_name)
+    ]
+
+
+def _resolve_pairs(
+    context: bpy.types.Context,
+    armature: bpy.types.Object,
+    chain_name: str,
+    all_chains: bool,
+    *,
+    fallback_all: bool = True,
+):
+    if chain_name:
+        return _pairs_for_chain(armature, chain_name)
+
+    if all_chains:
+        return _constraint_pairs(armature)
+
+    pose_bone = context.active_pose_bone
+
+    if pose_bone is None:
+        return _constraint_pairs(armature)
+
+    pairs = _pairs_for_bone(armature, pose_bone.name)
+
+    if pairs:
+        return pairs
+
+    return _constraint_pairs(armature) if fallback_all else []
+
+
+def _chains(armature: bpy.types.Object) -> list[dict]:
+    document = _document(armature)
+    chains = document.get("chains")
+
+    if chains is not None:
+        return chains
+
+    return [
+        {
+            "name": constraint.name[len(CONSTRAINT_PREFIX) :],
+            "ik_bone": pose_bone.name,
+            "bones": [],
+            "target": {},
+            "pole": {},
+        }
+        for pose_bone, constraint in _constraint_pairs(armature)
+    ]
+
+
+def _chain_bones_from_constraint(armature: bpy.types.Object, constraint) -> list[bpy.types.Bone]:
+    for pose_bone in armature.pose.bones:
+        if not any(item == constraint for item in pose_bone.constraints):
+            continue
+
+        bones: list[bpy.types.Bone] = []
+        bone = armature.data.bones.get(pose_bone.name)
+
+        for _ in range(max(int(constraint.chain_count), 1)):
+            if bone is None:
+                break
+            bones.append(bone)
+            bone = bone.parent
+
+        return list(reversed(bones))
+
+    return []
+
+
+def _snap_pairs(
+    context: bpy.types.Context,
+    armature: bpy.types.Object,
+    pairs,
+) -> int:
+    """Move each target onto the current limb tip, preserving the FK pose."""
+
+    context.view_layer.update()
+    evaluated = armature.evaluated_get(context.evaluated_depsgraph_get())
+    moves: list[tuple[bpy.types.Object, Vector]] = []
+
+    for pose_bone, constraint in pairs:
+        if constraint.target is None:
+            continue
+        tip = evaluated.pose.bones[pose_bone.name].tail.copy()
+        moves.append((constraint.target, armature.matrix_world @ tip))
+
+    for target, world in moves:
+        matrix = target.matrix_world.copy()
+        matrix.translation = world
+        target.matrix_world = matrix
+
+    context.view_layer.update()
+    return len(moves)
+
+
+def _reset_pairs(
+    context: bpy.types.Context,
+    armature: bpy.types.Object,
+    pairs,
+) -> int:
+    for pose_bone, constraint in pairs:
+        label = constraint.name[len(CONSTRAINT_PREFIX) :]
+
+        for suffix in ("TARGET", "POLE", "FOOT", "TOE"):
+            obj = bpy.data.objects.get(f"{OBJECT_PREFIX}{label}_{suffix}")
+            if obj is not None:
+                _restore_rest(obj)
+
+        bone = armature.data.bones.get(pose_bone.name)
+
+        for _ in range(max(int(constraint.chain_count), 1)):
+            if bone is None:
+                break
+            armature.pose.bones[bone.name].matrix_basis = Matrix.Identity(4)
+            bone = bone.parent
+
+        # The foot and toe sit outside the IK chain, so reset them through
+        # their own Copy Rotation constraints.
+        for prefix in (FOOT_CONSTRAINT_PREFIX, TOE_CONSTRAINT_PREFIX):
+            wanted = f"{prefix}{label}"
+            for pose in armature.pose.bones:
+                if any(item.name == wanted for item in pose.constraints):
+                    pose.matrix_basis = Matrix.Identity(4)
+
+        angle = constraint.target.get("scfile_ik_pole_angle") if constraint.target is not None else None
+        if angle is not None:
+            constraint.pole_angle = math.radians(float(angle))
+
+    context.view_layer.update()
+    return len(pairs)
+
+
+def _sweep_flips(
+    context: bpy.types.Context,
+    armature: bpy.types.Object,
+    constraint,
+    upper: str,
+    lower: str,
+    length: float,
+) -> tuple[int, float]:
+    target = constraint.target
+    pole = constraint.pole_target
+
+    if target is None or pole is None:
+        return 0, 0.0
+
+    saved = target.matrix_world.copy()
+    enabled = constraint.enabled
+
+    root = armature.matrix_world @ armature.data.bones[upper].head_local
+    tip = armature.matrix_world @ armature.data.bones[lower].tail_local
+    axis = (tip - root).normalized()
+    perp = pole.matrix_world.translation - root
+    perp = perp - axis * perp.dot(axis)
+
+    if perp.length < 1e-6:
+        return 0, 0.0
+
+    perp.normalize()
+    constraint.enabled = True
+    context.view_layer.update()
+
+    previous = None
+    flips = 0
+    worst = 0.0
+
+    for step in range(-8, 17):
+        t = step / 12.0
+        world = tip + perp * (0.3 * t)
+        vector = world - root
+
+        if vector.length > length * 0.9:
+            world = root + vector.normalized() * (length * 0.9)
+
+        matrix = target.matrix_world.copy()
+        matrix.translation = world
+        target.matrix_world = matrix
+        context.view_layer.update()
+
+        evaluated = armature.evaluated_get(context.evaluated_depsgraph_get())
+        joint = armature.matrix_world @ evaluated.pose.bones[lower].head
+        foot = armature.matrix_world @ evaluated.pose.bones[lower].tail
+        worst = max(worst, (foot - world).length)
+
+        direction = (world - root).normalized()
+        offset = joint - root
+        offset = offset - direction * offset.dot(direction)
+        side = offset.normalized().dot(perp) if offset.length > 1e-5 else 0.0
+
+        if previous is not None and side * previous < -0.01:
+            flips += 1
+
+        previous = side
+
+    target.matrix_world = saved
+    constraint.enabled = enabled
+    context.view_layer.update()
+    return flips, worst
+
+
+def _check_chain(context: bpy.types.Context, armature: bpy.types.Object, chain: dict) -> str:
+    name = chain.get("name") or "?"
+    bones = [bone for bone in chain.get("bones", []) if bone in armature.data.bones]
+
+    if len(bones) < 2:
+        return f"{name}: missing chain bones"
+
+    constraint = _constraint_for(armature, name)
+
+    if constraint is None:
+        return f"{name}: no IK constraint"
+
+    upper, lower = bones[0], bones[-1]
+    length = sum(armature.data.bones[bone].length for bone in bones)
+    root = armature.matrix_world @ armature.data.bones[upper].head_local
+    target = constraint.target
+
+    if target is None:
+        return f"{name}: no target"
+
+    problems: list[str] = []
+    reach = (target.matrix_world.translation - root).length
+
+    if reach > length * 1.001:
+        problems.append(f"out of reach {reach:.2f}/{length:.2f}")
+
+    upper_bone = armature.data.bones[upper]
+    lower_bone = armature.data.bones[lower]
+    first = upper_bone.tail_local - upper_bone.head_local
+    second = lower_bone.tail_local - lower_bone.head_local
+
+    if first.length > 1e-6 and second.length > 1e-6:
+        angle = math.degrees(first.normalized().angle(second.normalized()))
+        if angle < 0.5:
+            problems.append("straight rest chain")
+
+    flips, worst = _sweep_flips(context, armature, constraint, upper, lower, length)
+
+    if flips:
+        problems.append(f"{flips} flip(s)")
+
+    if worst > 0.01:
+        problems.append(f"reach error {worst:.3f}")
+
+    if problems:
+        return f"{name}: WARN - " + ", ".join(problems)
+
+    return f"{name}: OK"
+
+
 def _apply_chain(
     context: bpy.types.Context,
     armature: bpy.types.Object,
@@ -496,6 +1150,8 @@ def _apply_chain(
     if anchor_name:
         _bone_parent(context, armature, target, anchor_name)
 
+    _remember_rest(target)
+
     constraint = pose_bone.constraints.new("IK")
     constraint.name = f"{CONSTRAINT_PREFIX}{label}"
     constraint.target = target
@@ -505,66 +1161,76 @@ def _apply_chain(
     pole_data = chain.get("pole") or {}
     pole_name = pole_data.get("bone")
 
-    if not pole_name or pole_name not in armature.data.bones:
-        return
+    if pole_name and pole_name in armature.data.bones:
+        pole_bone = armature.data.bones[pole_name]
 
-    pole_bone = armature.data.bones[pole_name]
+        # The visible control sits exactly on the helper bone, which is where
+        # users expect it. The helper itself is almost on the limb axis, so a
+        # hidden aim is pushed sideways and the constraint follows it.
+        control_local = pole_bone.head_local.copy()
+        aim_local = _pole_position(armature, bones, pole_bone)
 
-    # The visible cube sits exactly on the helper bone, which is where users
-    # expect the pole control to be. The helper itself is almost on the limb
-    # axis, so a hidden aim is pushed sideways and the constraint follows it.
-    cube_local = pole_bone.head_local.copy()
-    aim_local = _pole_position(armature, bones, pole_bone)
-
-    pole = _empty(
-        context,
-        armature,
-        collection,
-        f"{OBJECT_PREFIX}{label}_POLE",
-        cube_local,
-        max(pole_bone.length * 0.25, 0.02),
-        display="CUBE",
-    )
-
-    if anchor_name:
-        _bone_parent(context, armature, pole, anchor_name)
-
-    aim = _empty(
-        context,
-        armature,
-        collection,
-        f"{OBJECT_PREFIX}{label}_POLE_AIM",
-        aim_local,
-        max(pole_bone.length * 0.1, 0.01),
-        display="PLAIN_AXES",
-    )
-    _parent_keep_world(context, pole, aim)
-
-    # The aim is an implementation detail. Hide it so it is never confused
-    # with the cube, but keep it evaluated: the IK constraint needs it.
-    aim.hide_select = True
-    try:
-        aim.hide_set(True)
-    except RuntimeError:
-        pass
-
-    constraint.pole_target = aim
-    angle = chain.get("pole_angle")
-
-    if angle is None and auto_pole_angle:
-        angle = _solve_pole_angle(
+        pole = _empty(
             context,
             armature,
-            constraint,
-            target,
-            bones[0],
-            bones[1],
-            aim_local,
+            collection,
+            f"{OBJECT_PREFIX}{label}_POLE",
+            control_local,
+            max(pole_bone.length * 0.3, 0.025),
+            display="SINGLE_ARROW",
         )
-    elif angle is None:
-        angle = 0.0
 
-    constraint.pole_angle = math.radians(float(angle))
+        direction = aim_local - control_local
+
+        if direction.length > 1e-6:
+            pole.rotation_quaternion = direction.normalized().to_track_quat("Z", "Y")
+
+        if anchor_name:
+            _bone_parent(context, armature, pole, anchor_name)
+
+        _remember_rest(pole)
+
+        aim = _empty(
+            context,
+            armature,
+            collection,
+            f"{OBJECT_PREFIX}{label}_POLE_AIM",
+            aim_local,
+            max(pole_bone.length * 0.1, 0.01),
+            display="PLAIN_AXES",
+        )
+        _parent_keep_world(context, pole, aim)
+
+        # The aim is an implementation detail. Hide it so it is never confused
+        # with the control, but keep it evaluated: the IK constraint needs it.
+        aim.hide_select = True
+        try:
+            aim.hide_set(True)
+        except RuntimeError:
+            pass
+
+        constraint.pole_target = aim
+        angle = chain.get("pole_angle")
+
+        if angle is None and auto_pole_angle:
+            angle = _solve_pole_angle(
+                context,
+                armature,
+                constraint,
+                target,
+                bones[0],
+                bones[-1],
+                aim_local,
+            )
+        elif angle is None:
+            angle = 0.0
+
+        constraint.pole_angle = math.radians(float(angle))
+        target["scfile_ik_pole_angle"] = float(angle)
+    else:
+        constraint.pole_angle = 0.0
+
+    _apply_foot(context, armature, chain, collection, label)
     context.view_layer.update()
 
 
@@ -593,6 +1259,16 @@ class SCFILE_OT_import_ik_json(bpy.types.Operator):
         description="Remove constraints and empties created by a previous import",
         default=True,
     )
+    color_bones: bpy.props.BoolProperty(
+        name="Colour bones",
+        description="Colour IK-driven, target and helper bones by role",
+        default=True,
+    )
+    hide_helpers: bpy.props.BoolProperty(
+        name="Hide helpers",
+        description="Hide helper and scaler bones that IK drives",
+        default=True,
+    )
 
     def invoke(self, context: bpy.types.Context, event: bpy.types.Event):
         context.window_manager.fileselect_add(self)
@@ -608,6 +1284,9 @@ class SCFILE_OT_import_ik_json(bpy.types.Operator):
 
             if self.clear_existing:
                 _clear(armature)
+
+            context.scene["scfile_ik_report"] = ""
+            armature["scfile_ik_document"] = json.dumps(document, ensure_ascii=False)
 
             chains = document.get("chains", [])
 
@@ -628,6 +1307,15 @@ class SCFILE_OT_import_ik_json(bpy.types.Operator):
                 except ValueError as error:
                     self.report({"WARNING"}, str(error))
 
+            if chains:
+                _decorate(
+                    context,
+                    armature,
+                    document,
+                    color=self.color_bones,
+                    hide_helpers=self.hide_helpers,
+                )
+
             context.view_layer.update()
             self.report({"INFO"}, f"Created {created} IK chain(s) on {armature.name}.")
 
@@ -642,8 +1330,8 @@ class SCFILE_OT_toggle_ik(bpy.types.Operator):
     """Toggle IK for the selected chain, or for every chain on the armature.
 
     IK drives the chain bones, so rotating them by hand has no effect while it
-    is active. Disable it to pose the limb in FK, then enable it again to keep
-    the current pose as the new IK goal.
+    is active. Disabling it lets you pose the limb in FK; enabling it again
+    snaps the target onto the current limb tip, so the pose does not jump.
     """
 
     bl_idname = "scfile.toggle_ik"
@@ -655,29 +1343,221 @@ class SCFILE_OT_toggle_ik(bpy.types.Operator):
         description="Toggle every IK chain on the armature",
         default=False,
     )
+    chain_name: bpy.props.StringProperty(
+        name="Chain",
+        description="Toggle this chain instead of the active bone",
+        default="",
+    )
 
     def execute(self, context: bpy.types.Context):
         armature = _find_armature(context, "")
-        pose_bone = context.active_pose_bone
+        pairs = _resolve_pairs(
+            context,
+            armature,
+            self.chain_name,
+            self.all_chains,
+            fallback_all=False,
+        )
 
-        constraints = []
+        if not pairs:
+            self.report({"WARNING"}, "Select a chain bone (forearm or calf) first.")
+            return {"CANCELLED"}
 
-        if self.all_chains or pose_bone is None:
-            constraints = [
-                constraint
-                for bone in armature.pose.bones
-                for constraint in bone.constraints
-                if constraint.type == "IK" and constraint.name.startswith(CONSTRAINT_PREFIX)
-            ]
+        enabling = any(not constraint.enabled for _, constraint in pairs)
+
+        if enabling:
+            # Snap only the chains that are about to be enabled. Already
+            # enabled chains already have their target on the limb tip.
+            _snap_pairs(
+                context,
+                armature,
+                [(pose_bone, constraint) for pose_bone, constraint in pairs if not constraint.enabled],
+            )
+
+        for _, constraint in pairs:
+            constraint.enabled = enabling
+
+        state = "enabled" if enabling else "disabled"
+        self.report({"INFO"}, f"IK {state} for {len(pairs)} chain(s).")
+        return {"FINISHED"}
+
+
+class SCFILE_OT_snap_ik_targets(bpy.types.Operator):
+    """Move the IK targets onto the current limb tips.
+
+    Use it after posing a chain in FK: the targets follow the pose, so enabling
+    IK afterwards does not snap the limb back to its old goal.
+    """
+
+    bl_idname = "scfile.snap_ik_targets"
+    bl_label = "Snap IK Targets to Pose"
+    bl_options = {"REGISTER", "UNDO"}
+
+    all_chains: bpy.props.BoolProperty(name="All chains", default=False)
+    chain_name: bpy.props.StringProperty(name="Chain", default="")
+
+    def execute(self, context: bpy.types.Context):
+        armature = _find_armature(context, "")
+        pairs = _resolve_pairs(context, armature, self.chain_name, self.all_chains)
+
+        if not pairs:
+            self.report({"WARNING"}, "No IK chains found.")
+            return {"CANCELLED"}
+
+        count = _snap_pairs(context, armature, pairs)
+        self.report({"INFO"}, f"Snapped {count} IK target(s) to the current pose.")
+        return {"FINISHED"}
+
+
+class SCFILE_OT_reset_ik(bpy.types.Operator):
+    """Restore the IK controls and the chain bones to their rest state."""
+
+    bl_idname = "scfile.reset_ik"
+    bl_label = "Reset IK Chain"
+    bl_options = {"REGISTER", "UNDO"}
+
+    all_chains: bpy.props.BoolProperty(name="All chains", default=False)
+    chain_name: bpy.props.StringProperty(name="Chain", default="")
+
+    def execute(self, context: bpy.types.Context):
+        armature = _find_armature(context, "")
+        pairs = _resolve_pairs(context, armature, self.chain_name, self.all_chains)
+
+        if not pairs:
+            self.report({"WARNING"}, "No IK chains found.")
+            return {"CANCELLED"}
+
+        count = _reset_pairs(context, armature, pairs)
+        self.report({"INFO"}, f"Reset {count} IK chain(s) to rest.")
+        return {"FINISHED"}
+
+
+class SCFILE_OT_check_rig(bpy.types.Operator):
+    """Sweep each chain and report reach, rest bend and flips."""
+
+    bl_idname = "scfile.check_rig"
+    bl_label = "Check IK Rig"
+    bl_options = {"REGISTER"}
+
+    def execute(self, context: bpy.types.Context):
+        armature = _find_armature(context, "")
+        chains = _chains(armature)
+
+        if not chains:
+            self.report({"WARNING"}, "No IK chains found. Import an IK JSON first.")
+            return {"CANCELLED"}
+
+        lines = [_check_chain(context, armature, chain) for chain in chains]
+        report = "\n".join(lines)
+        context.scene["scfile_ik_report"] = report
+
+        failures = sum(1 for line in lines if "WARN" in line or "missing" in line)
+        if failures:
+            self.report({"WARNING"}, f"Rig check: {failures} chain(s) need attention.")
         else:
-            constraints = [
-                constraint
-                for constraint in pose_bone.constraints
-                if constraint.type == "IK" and constraint.name.startswith(CONSTRAINT_PREFIX)
-            ]
+            self.report({"INFO"}, f"Rig check: all {len(lines)} chain(s) OK.")
+        return {"FINISHED"}
+
+
+class SCFILE_OT_auto_pole(bpy.types.Operator):
+    """Solve the pole angle again for one chain."""
+
+    bl_idname = "scfile.auto_pole"
+    bl_label = "Auto Pole Angle"
+    bl_options = {"REGISTER", "UNDO"}
+
+    chain_name: bpy.props.StringProperty(name="Chain", default="")
+
+    def execute(self, context: bpy.types.Context):
+        armature = _find_armature(context, "")
+        constraint = _constraint_for(armature, self.chain_name)
+
+        if constraint is None:
+            self.report({"WARNING"}, "Chain not found.")
+            return {"CANCELLED"}
+
+        chain = next(
+            (item for item in _chains(armature) if item.get("name") == self.chain_name),
+            None,
+        )
+        bones = [name for name in (chain or {}).get("bones", []) if name in armature.data.bones]
+
+        if len(bones) < 2:
+            bones = [bone.name for bone in _chain_bones_from_constraint(armature, constraint)]
+
+        if len(bones) < 2 or constraint.target is None or constraint.pole_target is None:
+            self.report({"WARNING"}, "Chain is missing bones, target or pole.")
+            return {"CANCELLED"}
+
+        pole_local = armature.matrix_world.inverted() @ constraint.pole_target.matrix_world.translation
+        angle = _solve_pole_angle(
+            context,
+            armature,
+            constraint,
+            constraint.target,
+            bones[0],
+            bones[-1],
+            pole_local,
+        )
+        constraint.target["scfile_ik_pole_angle"] = float(angle)
+        constraint.pole_angle = math.radians(float(angle))
+        self.report({"INFO"}, f"Pole angle: {angle:.1f}°.")
+        return {"FINISHED"}
+
+
+class SCFILE_OT_hide_helpers(bpy.types.Operator):
+    """Show or hide helper and scaler bones that IK drives."""
+
+    bl_idname = "scfile.hide_helpers"
+    bl_label = "Hide Helpers"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context: bpy.types.Context):
+        armature = _find_armature(context, "")
+        names = _helper_names(armature, _document(armature))
+
+        if not names:
+            self.report({"WARNING"}, "No helper bones found.")
+            return {"CANCELLED"}
+
+        hide = any(not armature.data.bones[name].hide for name in names)
+
+        for name in names:
+            bone = armature.data.bones[name]
+            _remember_bone(bone)
+            bone.hide = hide
+            bone.hide_select = hide
+            pose_bone = armature.pose.bones.get(name)
+            if pose_bone is not None:
+                if hide:
+                    _lock_pose_bone(pose_bone)
+                else:
+                    _unlock_pose_bone(pose_bone)
+
+        state = "hidden" if hide else "visible"
+        self.report({"INFO"}, f"Helper bones are now {state}.")
+        return {"FINISHED"}
+
+
+class SCFILE_OT_toggle_foot_controls(bpy.types.Operator):
+    """Enable or disable the foot and toe rotation handles."""
+
+    bl_idname = "scfile.toggle_foot_controls"
+    bl_label = "Toggle Foot Controls"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context: bpy.types.Context):
+        armature = _find_armature(context, "")
+        constraints = [
+            constraint
+            for pose_bone in armature.pose.bones
+            for constraint in pose_bone.constraints
+            if constraint.name.startswith(FOOT_CONSTRAINT_PREFIX)
+            or constraint.name.startswith(TOE_CONSTRAINT_PREFIX)
+        ]
 
         if not constraints:
-            self.report({"WARNING"}, "Select a chain bone (forearm or calf) first.")
+            self.report({"WARNING"}, "No foot controls found.")
             return {"CANCELLED"}
 
         enabling = any(not constraint.enabled for constraint in constraints)
@@ -686,7 +1566,27 @@ class SCFILE_OT_toggle_ik(bpy.types.Operator):
             constraint.enabled = enabling
 
         state = "enabled" if enabling else "disabled"
-        self.report({"INFO"}, f"IK {state} for {len(constraints)} chain(s).")
+        self.report({"INFO"}, f"Foot controls {state} for {len(constraints)} bone(s).")
+        return {"FINISHED"}
+
+
+class SCFILE_OT_color_bones(bpy.types.Operator):
+    """Apply the role colours to the rig again."""
+
+    bl_idname = "scfile.color_bones"
+    bl_label = "Colour Bones"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context: bpy.types.Context):
+        armature = _find_armature(context, "")
+        document = _document(armature)
+
+        if not document:
+            self.report({"WARNING"}, "Import an IK JSON first.")
+            return {"CANCELLED"}
+
+        _decorate(context, armature, document, color=True, hide_helpers=False)
+        self.report({"INFO"}, "Bone colours updated.")
         return {"FINISHED"}
 
 
@@ -727,6 +1627,11 @@ class SCFILE_OT_select_ik_controls(bpy.types.Operator):
         description="Select every IK target on the scene",
         default=False,
     )
+    chain_name: bpy.props.StringProperty(
+        name="Chain",
+        description="Select the target of this chain",
+        default="",
+    )
 
     def execute(self, context: bpy.types.Context):
         controls = [
@@ -739,7 +1644,15 @@ class SCFILE_OT_select_ik_controls(bpy.types.Operator):
             self.report({"WARNING"}, "No IK controls found. Import an IK JSON first.")
             return {"CANCELLED"}
 
-        if self.all_controls:
+        if self.chain_name:
+            armature = _find_armature(context, "")
+            constraint = _constraint_for(armature, self.chain_name)
+            chosen = [constraint.target] if constraint is not None and constraint.target is not None else []
+
+            if not chosen:
+                self.report({"WARNING"}, "Chain not found or has no target.")
+                return {"CANCELLED"}
+        elif self.all_controls:
             chosen = [obj for obj in controls if obj.name.endswith("_TARGET")] or controls
         else:
             pose_bone = context.active_pose_bone
@@ -790,28 +1703,89 @@ class SCFILE_PT_ik_panel(bpy.types.Panel):
         layout = self.layout
         layout.operator(SCFILE_OT_import_ik_json.bl_idname, text="Import IK JSON")
 
-        pose_bone = context.active_pose_bone
-        has_ik = pose_bone is not None and any(
-            c.type == "IK" and c.name.startswith(CONSTRAINT_PREFIX) for c in pose_bone.constraints
-        )
+        try:
+            armature = _find_armature(context, "")
+        except ValueError:
+            layout.label(text="Select an armature first.", icon="ERROR")
+            layout.label(text="Export with: scfile convert --ik-json", icon="BLANK1")
+            return
+
+        chains = _chains(armature)
+
+        if not chains:
+            layout.label(text="No IK chains on this armature.", icon="INFO")
+            layout.label(text="Import a matching .ik.json sidecar.", icon="BLANK1")
+            return
 
         row = layout.row(align=True)
         row.operator(SCFILE_OT_toggle_ik.bl_idname, text="IK On/Off")
-        sub = row.row(align=True)
-        sub.operator(SCFILE_OT_toggle_ik.bl_idname, text="All").all_chains = True
+        row.operator(SCFILE_OT_toggle_ik.bl_idname, text="All").all_chains = True
 
         row = layout.row(align=True)
         row.operator(SCFILE_OT_select_ik_controls.bl_idname, text="Select target")
-        sub = row.row(align=True)
-        sub.operator(SCFILE_OT_select_ik_controls.bl_idname, text="All").all_controls = True
+        row.operator(SCFILE_OT_select_ik_controls.bl_idname, text="All").all_controls = True
 
-        if has_ik:
+        row = layout.row(align=True)
+        row.operator(SCFILE_OT_snap_ik_targets.bl_idname, text="Snap to pose").all_chains = True
+        row.operator(SCFILE_OT_reset_ik.bl_idname, text="Reset pose").all_chains = True
+
+        row = layout.row(align=True)
+        row.operator(SCFILE_OT_check_rig.bl_idname, text="Check rig")
+        row.operator(SCFILE_OT_hide_helpers.bl_idname, text="Hide helpers")
+
+        row = layout.row(align=True)
+        row.operator(SCFILE_OT_toggle_foot_controls.bl_idname, text="Foot/Toe")
+        row.operator(SCFILE_OT_color_bones.bl_idname, text="Colours")
+
+        box = layout.box()
+        box.label(text="Chains", icon="ARMATURE_DATA")
+
+        for chain in chains:
+            name = chain.get("name") or "?"
+            constraint = _constraint_for(armature, name)
+            enabled = constraint is not None and constraint.enabled
+
+            row = box.row(align=True)
+            toggle = row.operator(
+                SCFILE_OT_toggle_ik.bl_idname,
+                text="",
+                icon="CHECKBOX_HLT" if enabled else "CHECKBOX_DEHLT",
+            )
+            toggle.chain_name = name
+            row.label(text=name)
+
+            select = row.operator(
+                SCFILE_OT_select_ik_controls.bl_idname,
+                text="",
+                icon="RESTRICT_SELECT_OFF",
+            )
+            select.chain_name = name
+
+            reset = row.operator(SCFILE_OT_reset_ik.bl_idname, text="", icon="LOOP_BACK")
+            reset.chain_name = name
+
+            if constraint is not None:
+                sub = box.row(align=True)
+                sub.label(text="Pole")
+                sub.prop(constraint, "pole_angle", text="")
+                sub.prop(constraint, "use_stretch", text="Stretch")
+                auto = sub.operator(SCFILE_OT_auto_pole.bl_idname, text="Auto")
+                auto.chain_name = name
+
+        report = context.scene.get("scfile_ik_report")
+
+        if report:
             box = layout.box()
-            box.label(text="IK drives this limb", icon="CONSTRAINT")
-            box.label(text="SPHERE = hand/foot target. Move it, not the bones.")
-            box.label(text="CUBE = pole on the joint. Move it to twist the bend.")
-            box.label(text="Select a bone, then 'Select target'.")
-            box.label(text="Use IK On/Off to pose the whole limb in FK.")
+            box.label(text="Rig check", icon="INFO")
+            for line in report.splitlines():
+                box.label(text=line)
+
+        box = layout.box()
+        box.label(text="Controls", icon="EMPTY_DATA")
+        box.label(text="SPHERE = hand/foot target (move it).")
+        box.label(text="ARROW = pole on the joint (twist the bend).")
+        box.label(text="CIRCLE = foot / toe rotation.")
+        box.label(text="Bones inside the chain are outputs, not controls.")
 
         layout.label(text="Export with: scfile convert --ik-json", icon="BLANK1")
 
@@ -823,6 +1797,13 @@ def _menu_import(self, context: bpy.types.Context):
 classes = (
     SCFILE_OT_import_ik_json,
     SCFILE_OT_toggle_ik,
+    SCFILE_OT_snap_ik_targets,
+    SCFILE_OT_reset_ik,
+    SCFILE_OT_check_rig,
+    SCFILE_OT_auto_pole,
+    SCFILE_OT_hide_helpers,
+    SCFILE_OT_toggle_foot_controls,
+    SCFILE_OT_color_bones,
     SCFILE_OT_select_ik_controls,
     SCFILE_PT_ik_panel,
 )

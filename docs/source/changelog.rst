@@ -23,9 +23,9 @@ Unreleased
 * Blender add-on: limbs no longer flip inside the body. The rest chain is perfectly
   straight, so Blender refused to bend it at all; the add-on now re-points bones at the
   real joints and adds a tiny rest bend (about 2%) that gives the solver a stable plane.
-* Blender add-on: the pole CUBE now sits exactly on the pole helper bone. A hidden
+* Blender add-on: the pole ARROW now sits exactly on the pole helper bone. A hidden
   aim, pushed ``0.6 × chain length`` off the chain axis, drives the constraint and
-  follows the cube. The helpers sit almost on the limb axis, so using them directly
+  follows the arrow. The helpers sit almost on the limb axis, so using them directly
   collapsed the bend plane after a small movement and the limb turned inside out.
 * Blender add-on: rotating the shoulder no longer slides the limb like a piston.
   IK goals are parented to the bone that owns the chain instead of the armature.
@@ -35,6 +35,16 @@ Unreleased
   drawn in front of the mesh; a new **Select target** button jumps from a limb bone
   to its control. The helper and scaler bones are driven by IK, so they are not
   controls.
+* Blender add-on: re-enabling IK now snaps each target onto the current FK pose, so
+  the limb no longer jumps back to its old goal. Added **Snap to pose** and
+  **Reset pose** buttons, per-chain toggles and pole controls in a **Chains** list.
+* Blender add-on: added foot and toe **CIRCLE** controls (world-space
+  ``Copy Rotation``) for every leg, plus a **Foot/Toe** on/off button.
+* Blender add-on: added **Check rig** diagnostics (out of reach, straight rest chain,
+  flips, reach error), **Hide helpers** (which also locks helper bones in pose mode),
+  role bone colours and bone collections.
+* Blender add-on: pole controls use an ARROW empty, targets use a SPHERE and the
+  hidden pole aim is hidden in the viewport instead of being drawn as a control.
 
 .. _v6.5.0:
 
