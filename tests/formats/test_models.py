@@ -22,6 +22,7 @@ SOURCE = ROOT / "source"
 OPTIONS = Options(skeleton=True, animation=True)
 
 MCSB = tuple(sorted(SOURCE.glob("*.mcsb")))
+EFKMODEL = tuple(sorted(SOURCE.glob("*.efkmodel")))
 ENCODERS = (("obj", ObjEncoder), ("glb", GlbEncoder), ("fbx", FbxEncoder))
 
 
@@ -62,12 +63,13 @@ def test_mcal() -> None:
     assert [clip.name for clip in content.scene.animation.clips] == ["move"]
 
 
+@pytest.mark.parametrize("source", EFKMODEL)
 @pytest.mark.parametrize("folder, encoder", ENCODERS)
 def test_efkmodel(
+    source: Path,
     folder: str,
     encoder: type[ObjEncoder] | type[GlbEncoder] | type[FbxEncoder],
 ) -> None:
-    source = SOURCE / "particle.efkmodel"
     actual = export(EfkmodelDecoder, encoder, source)
     expected = (ROOT / folder / f"{source.name}{encoder.suffix()}").read_bytes()
     assert actual == expected

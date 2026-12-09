@@ -9,17 +9,32 @@ from scfile.enums import ByteOrder, F, FileFormat
 from scfile.enums import SafetyLimit as Limit
 from scfile.io.models import ModelReader
 
+from .versions import SUPPORTED_VERSIONS, Version
 
-_VERTEX = np.dtype(
-    [
-        ("position", "<f4", 3),
-        ("normal", "<f4", 3),
-        ("binormal", "<f4", 3),
-        ("tangent", "<f4", 3),
-        ("uv", "<f4", 2),
-        ("color", "u1", 4),
-    ]
-)
+
+VERTEX_DTYPES: dict[Version, np.dtype] = {
+    5: np.dtype(
+        [
+            ("position", "<f4", 3),
+            ("normal", "<f4", 3),
+            ("binormal", "<f4", 3),
+            ("tangent", "<f4", 3),
+            ("uv1", "<f4", 2),
+            ("color", "u1", 4),
+        ]
+    ),
+    6: np.dtype(
+        [
+            ("position", "<f4", 3),
+            ("normal", "<f4", 3),
+            ("binormal", "<f4", 3),
+            ("tangent", "<f4", 3),
+            ("uv1", "<f4", 2),
+            ("uv2", "<f4", 2),
+            ("color", "u1", 4),
+        ]
+    ),
+}
 
 
 class EfkmodelDecoder(ModelDecoder[ModelReader]):
@@ -37,10 +52,11 @@ class EfkmodelDecoder(ModelDecoder[ModelReader]):
 
     @override
     def _parse(self):
-        self.data.meta.version = self.io.value(F.U32)
-        if self.data.meta.version != 5:
-            raise exceptions.ModelVersionError(self.data.meta.version, location=self.io.location)
+        version = self.io.value(F.U32)
+        if version not in SUPPORTED_VERSIONS:
+            raise exceptions.ModelVersionError(version, location=self.io.location)
 
+        self.data.meta.version = version
         self.io.value(F.F32)
         self.io.value(F.I32)
         frames = self.io.count(F.I32, Limit.MESHES)
@@ -48,13 +64,16 @@ class EfkmodelDecoder(ModelDecoder[ModelReader]):
 
         mesh = S.ModelMesh()
 
+        vertex_dtype = VERTEX_DTYPES[version]
         vertices = self.io.count(F.I32, Limit.VERTICES)
-        data = np.frombuffer(self.io.read_exact(vertices * _VERTEX.itemsize), dtype=_VERTEX)
+        data = np.frombuffer(self.io.read_exact(vertices * vertex_dtype.itemsize), dtype=vertex_dtype)
         mesh.vertices = data["position"].copy()
         mesh.normals = data["normal"].copy()
-        mesh.uv1 = data["uv"].copy()
-        mesh.uv2 = mesh.uv1.copy()
+        mesh.uv1 = data["uv1"].copy()
         mesh.colors = data["color"].copy()
+
+        if version >= 6:
+            mesh.uv2 = data["uv2"].copy()
 
         tangent = data["tangent"]
         bitangent = data["binormal"]

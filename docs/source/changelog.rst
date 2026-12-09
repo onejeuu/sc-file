@@ -2,6 +2,24 @@
 📋 Changelog
 ==================================================
 
+.. _v6.6.0:
+
+v6.6.0 (2026-12-09)
+==================================================
+
+✨ Added
+----------------------------------------
+
+* ``EfkmodelDecoder``: support for EFKMODEL version ``6``.
+* ``VERTEX_DTYPES``: vertex layouts for EFKMODEL versions ``5`` and ``6``.
+
+📝 Changed
+----------------------------------------
+
+* **Templates:** updated ``EFKMODEL.bt`` for model version ``6``.
+
+
+
 .. _v6.5.0:
 
 v6.5.0 (2026-12-02)
