@@ -430,6 +430,45 @@ class Styles:
         QLabel {{ background: transparent; }}
     """
 
+    UPDATE_MESSAGE = "color: {color}; font-size: 12px;"
+    UPDATE_NOTES_HEADING = f"color: {Colors.TEXT}; font-size: 11px; font-weight: 600;"
+
+    UPDATE_NOTES = f"""
+        QTextBrowser#releaseNotes {{
+            background: {Colors.SURFACE_SUNKEN};
+            color: {Colors.TEXT_SECONDARY};
+            border: 1px solid {Colors.BORDER};
+            border-radius: 6px;
+            padding: 5px;
+            font-size: 11px;
+        }}
+        QTextBrowser#releaseNotes QScrollBar:vertical {{
+            background: transparent;
+            width: 6px;
+            margin: 2px;
+        }}
+        QTextBrowser#releaseNotes QScrollBar::handle:vertical {{
+            background: {Colors.BORDER_STRONG};
+            border-radius: 3px;
+            min-height: 18px;
+        }}
+        QTextBrowser#releaseNotes QScrollBar::add-line:vertical,
+        QTextBrowser#releaseNotes QScrollBar::sub-line:vertical {{ height: 0px; }}
+        QTextBrowser#releaseNotes QScrollBar::add-page:vertical,
+        QTextBrowser#releaseNotes QScrollBar::sub-page:vertical {{ background: transparent; }}
+    """
+
+    UPDATE_NOTES_DOCUMENT = f"""
+        body {{ color: {Colors.TEXT_SECONDARY}; font-family: "Segoe UI", sans-serif; font-size: 11px; }}
+        h1, h2, h3, h4 {{ color: {Colors.TEXT}; font-size: 12px; font-weight: 600; margin: 5px 0px; }}
+        p {{ margin: 3px 0px; }}
+        a {{ color: {Colors.INFO}; text-decoration: none; }}
+        ul, ol {{ margin-top: 3px; margin-bottom: 3px; }}
+        li {{ margin: 1px 0px; }}
+        code, pre {{ color: {Colors.TEXT}; background-color: {Colors.CONTROL}; }}
+        blockquote {{ color: {Colors.TEXT_MUTED}; margin-left: 8px; }}
+    """
+
     SIDEBAR = f"""
         QWidget#sidebar {{ background: {Colors.SIDEBAR}; border-right: 1px solid {Colors.BORDER}; }}
     """

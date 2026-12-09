@@ -185,6 +185,9 @@ jobs:
             ${{ steps.meta.outputs.prerelease == 'true' && '> [!WARNING]' || '' }}
             ${{ steps.meta.outputs.prerelease == 'true' && '> This build is auto-generated from latest commit and intended for testing.' || '' }}
 
+            <!-- Release Notes -->
+            <!-- Release Notes -->
+
             ### Downloads
 
             | System | Build | File |

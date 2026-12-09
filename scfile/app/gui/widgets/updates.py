@@ -1,9 +1,10 @@
 import time
+from math import ceil
 from typing import override
 
 from PySide6.QtCore import QEvent, QObject, QSize, Qt, QThread, QTimer, Signal
-from PySide6.QtGui import QFontMetrics, QMouseEvent, QPainter, QPixmap
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtGui import QFontMetrics, QMouseEvent, QPainter, QPixmap, QTextDocument
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QTextBrowser, QVBoxLayout, QWidget
 
 from scfile import __version__ as SEMVER
 from scfile.app import files, updates
@@ -17,18 +18,18 @@ from .link import LinkWidget
 
 
 class UpdatesWorker(threads.JobWorker):
-    status = Signal(UpdateStatus, str, str)
+    status = Signal(object)
 
     def _run(self) -> None:
         try:
-            self.status.emit(*updates.check(SEMVER))
+            self.status.emit(updates.check(SEMVER))
 
         except Exception as error:
-            self.status.emit(UpdateStatus.ERROR, str(error), "")
+            self.status.emit(UpdateCheck(UpdateStatus.ERROR, str(error), ""))
 
 
 class UpdateChecker(QObject):
-    status = Signal(UpdateStatus, str, str)
+    status = Signal(object)
 
     def __init__(self, ttl: int = 60, parent: QObject | None = None):
         super().__init__(parent)
@@ -44,7 +45,7 @@ class UpdateChecker(QObject):
 
     def start(self) -> bool:
         if self._cached is not None and time.time() - self._cached_at < self._ttl:
-            self.status.emit(*self._cached)
+            self.status.emit(self._cached)
             return False
 
         if self.busy:
@@ -65,13 +66,12 @@ class UpdateChecker(QObject):
         self._worker = None
         self._thread = None
 
-    def _status(self, status: UpdateStatus, message: str, url: str) -> None:
-        result = UpdateCheck(status, message, url)
-        if status in (UpdateStatus.UPTODATE, UpdateStatus.AVAILABLE):
+    def _status(self, result: UpdateCheck) -> None:
+        if result.status in (UpdateStatus.UPTODATE, UpdateStatus.AVAILABLE):
             self._cached = result
             self._cached_at = time.time()
 
-        self.status.emit(*result)
+        self.status.emit(result)
 
     def _finished(self) -> None:
         self._worker = None
@@ -101,6 +101,9 @@ class UpdatePopup(QWidget):
         self.main_layout = QVBoxLayout(surface)
         self.main_layout.setContentsMargins(10, 8, 10, 8)
         self.main_layout.setSpacing(6)
+
+        self.setMaximumWidth(380)
+        self.setMaximumHeight(360)
 
         self.close_timer = QTimer(self)
         self.close_timer.setSingleShot(True)
@@ -141,33 +144,62 @@ class UpdatePopup(QWidget):
         layout.addWidget(image)
 
         label = QLabel(text)
-        label.setStyleSheet(f"color: {color}; font-size: 12px;")
+        label.setStyleSheet(Styles.UPDATE_MESSAGE.format(color=color))
         layout.addWidget(label, 1)
         self.main_layout.addWidget(row)
         return label
 
-    def show_status(self, status: UpdateStatus, message: str, url: str):
+    def show_status(self, result: UpdateCheck):
         self._clear_state()
 
-        match status:
+        match result.status:
             case UpdateStatus.UPTODATE:
                 self._message(strings.get("update.uptodate"), "updates.uptodate", Colors.SUCCESS)
                 self.close_timer.start(3000)
 
             case UpdateStatus.AVAILABLE:
-                self._message(strings.get("update.available"), "updates.available", Colors.INFO)
-                if url:
-                    self.main_layout.addWidget(LinkWidget(text=url, url=url))
+                title = strings.get("update.available")
+                if result.version:
+                    title = f"{title} · {result.version}"
+                self._message(title, "updates.available", Colors.INFO)
+
+                if result.body:
+                    heading = QLabel(strings.get("update.notes"))
+                    heading.setStyleSheet(Styles.UPDATE_NOTES_HEADING)
+                    self.main_layout.addWidget(heading)
+                    self._release_notes(result.body)
+
+                if result.url:
+                    self.main_layout.addWidget(LinkWidget(text=strings.get("update.release"), url=result.url))
 
             case UpdateStatus.ERROR:
                 label = self._message(strings.get("update.error"), "widget.warning", Colors.WARNING)
-                label.setToolTip(message)
+                label.setToolTip(result.message)
 
-                if url:
-                    self.main_layout.addWidget(LinkWidget(text=url, url=url))
+                if result.url:
+                    self.main_layout.addWidget(LinkWidget(text=strings.get("update.manual"), url=result.url))
 
         self.adjustSize()
         self.show()
+
+    def _release_notes(self, body: str) -> None:
+        browser = QTextBrowser()
+        browser.setObjectName("releaseNotes")
+        browser.setOpenExternalLinks(True)
+        browser.setFrameShape(QFrame.Shape.NoFrame)
+        browser.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        browser.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        browser.setFixedWidth(358)
+        browser.setStyleSheet(Styles.UPDATE_NOTES)
+        browser.document().setDefaultStyleSheet(Styles.UPDATE_NOTES_DOCUMENT)
+        browser.document().setMarkdown(body, QTextDocument.MarkdownFeature.MarkdownDialectGitHub)
+
+        text_width = 342
+        browser.document().setTextWidth(text_width)
+        browser.document().adjustSize()
+        content_height = ceil(browser.document().size().height()) + 16
+        browser.setFixedHeight(min(max(content_height, 64), 180))
+        self.main_layout.addWidget(browser)
 
     @override
     def eventFilter(self, watched, event):
@@ -261,6 +293,6 @@ class VersionWidget(QWidget):
     def stop(self) -> None:
         self.checker.stop()
 
-    def _status(self, status: UpdateStatus, message: str, url: str) -> None:
+    def _status(self, result: UpdateCheck) -> None:
         if self.popup:
-            self.popup.show_status(status, message, url)
+            self.popup.show_status(result)

@@ -10,10 +10,15 @@ from . import files
 from .version import Version
 
 
+RELEASE_NOTES_MARKER = "<!-- Release Notes -->"
+
+
 class UpdateCheck(NamedTuple):
     status: Status
     message: str
     url: str
+    version: str | None = None
+    body: str | None = None
 
 
 def check(semver: str) -> UpdateCheck:
@@ -55,6 +60,21 @@ def _fetch(url: str) -> dict[str, Any] | None:
         return None
 
 
+def _extract_release_notes(body: str | None) -> str | None:
+    if not body:
+        return None
+
+    _, opening, remainder = body.partition(RELEASE_NOTES_MARKER)
+    if not opening:
+        return None
+
+    notes, closing, _ = remainder.partition(RELEASE_NOTES_MARKER)
+    if not closing:
+        return None
+
+    return notes.strip() or None
+
+
 def _check_dev(v: Version) -> UpdateCheck:
     sha = current()
     if not sha:
@@ -67,7 +87,7 @@ def _check_dev(v: Version) -> UpdateCheck:
 
     remote_sha = data.get("sha")
     if remote_sha != sha:
-        return UpdateCheck(Status.AVAILABLE, "", f"https://github.com/{REPO}/releases/tag/{v.tag}")
+        return UpdateCheck(Status.AVAILABLE, "", f"https://github.com/{REPO}/releases/tag/{v.tag}", v.tag)
 
     return UpdateCheck(Status.UPTODATE, "", "")
 
@@ -82,7 +102,9 @@ def _check_release(v: Version) -> UpdateCheck:
     if not remote_v:
         return UpdateCheck(Status.ERROR, f"invalid remote version format '{tag}'", "")
 
-    if remote_v and remote_v > v:
-        return UpdateCheck(Status.AVAILABLE, "", f"https://github.com/{REPO}/releases/tag/{tag}")
+    if remote_v > v:
+        body = data.get("body")
+        notes = _extract_release_notes(body if isinstance(body, str) else None)
+        return UpdateCheck(Status.AVAILABLE, "", f"https://github.com/{REPO}/releases/tag/{tag}", tag, notes)
 
     return UpdateCheck(Status.UPTODATE, "", "")

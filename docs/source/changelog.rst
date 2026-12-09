@@ -12,6 +12,9 @@ v6.6.0 (2026-12-09)
 
 * ``EfkmodelDecoder``: support for EFKMODEL version ``6``.
 * ``VERTEX_DTYPES``: vertex layouts for EFKMODEL versions ``5`` and ``6``.
+* ``scfile.formats.efkmodel``: added ``versions`` module with ``Version`` type alias and ``SUPPORTED_VERSIONS`` list.
+* **GUI:** added scrollable Release Notes in updates check popup.
+* **CLI:** added Release Notes in ``--updates``.
 
 📝 Changed
 ----------------------------------------

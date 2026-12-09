@@ -1,8 +1,7 @@
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import ClassVar
-
-import time
 
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import QApplication
@@ -10,8 +9,8 @@ from PySide6.QtWidgets import QApplication
 from scfile.app import updates
 from scfile.app.enums import TaskKind, TaskOutcome, UpdateStatus
 from scfile.app.events import TaskEvent, TaskItem, TaskStarted, TaskSummary
-from scfile.app.gui.tasks import TaskManager
 from scfile.app.gui import threads
+from scfile.app.gui.tasks import TaskManager
 from scfile.app.gui.widgets.updates import UpdateChecker
 from scfile.app.tasks import Task, TaskContext
 from scfile.app.updates import UpdateCheck
@@ -94,7 +93,7 @@ def test_updates(qapp: QApplication, monkeypatch) -> None:
 
     checker = UpdateChecker()
     received: list[UpdateCheck] = []
-    checker.status.connect(lambda *values: received.append(UpdateCheck(*values)))
+    checker.status.connect(received.append)
 
     assert checker.start()
     _wait_signal(qapp, checker.status)
