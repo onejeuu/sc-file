@@ -14,6 +14,73 @@ Unreleased
 * ``Options.ik``: export IK sidecar next to converted models.
 * Blender add-on ``tools/blender/scfile_ik.py``: builds IK constraints from the sidecar.
 * **GUI:** ``IK JSON`` checkbox in the models format card.
+* IK sidecar schema ``scfile.ik/2``: chains now store the ``anchor`` bone that owns
+  them, so tools can parent their controls explicitly, and the rig exposes the
+  ``pelvis`` bone for the hip control. Readers still accept ``scfile.ik/1``.
+* IK sidecar schema ``scfile.ik/3``: ``*jiggle*``, ``*cluster*``, ``*clustel*``
+  and ``*veil*`` bones are grouped into a new ``jiggle`` section with their root,
+  anchor, side and length, and their bone entries use ``kind = "jiggle"``. The
+  source formats store no spring parameters, only the bone hierarchy, so the
+  section describes the chains and leaves the physics values to the consumer.
+  Readers still accept ``scfile.ik/1`` and ``scfile.ik/2``.
+* Fixed IK sidecar tail coordinates: source formats store the bone tail as an
+  offset from the head, so limbs without an explicit hand/foot bone (for
+  example ``arm.left`` on some outfits) now get a target at the real wrist or
+  ankle instead of near the model origin. The Blender add-on maps that target
+  position back into armature space when it builds the control.
+* Blender add-on: the new **Jiggle physics** box simulates the ``jiggle``
+  chains from the sidecar as damped springs on every frame change, with
+  adjustable stiffness, damping and gravity, a reset button and an
+  ``SCFile Jiggle`` bone collection. A live timer keeps the springs running
+  while the timeline is paused, so dragging the pelvis makes the jiggle,
+  cluster and veil bones trail behind instead of moving rigidly. The live timer
+  pauses only while the transform gizmo is being dragged (updating pose data
+  during that modal operator breaks the gizmo), so keyboard ``G``/``R``/``S``
+  moves keep the live jiggle and ``G`` is the recommended way to see it while
+  moving. The panel also has a **Live update while paused** toggle, and the
+  calmer defaults (stiffness 50, damping 20, gravity 0.15) avoid the jumpy
+  overshoot of the first version. The model stores no spring values, so the
+  defaults are a starting point.
+* Blender add-on: IK targets, poles and foot/toe handles are separate **EMPTY**
+  controls, so limbs can be posed in Object mode without entering Pose mode.
+  Re-importing removes the previous controls and constraints.
+* Blender add-on: a ``CUBE`` pelvis control follows the hip bone and drives
+  ``pelvic_0`` (or the equivalent hip bone), making the torso movable in Object mode.
+* Blender add-on: ``CTRL-pelvis`` now also drives the parent pelvic/hip bone, so
+  weights on the belly or armor that sit above ``pelvic_0`` follow the pelvis.
+* Blender add-on: ``CTRL-root`` now drives the armature's root bone, so moving
+  it moves every bone in the model, including parts that are not under the
+  pelvis.
+* Blender add-on: the full rig adds shoulder/clavicle controls and uses
+  rounded-rectangle widgets for limb and shoulder controls. Widgets are beveled
+  curve outlines instead of raw mesh edges, so they render smoothly and evenly
+  like CloudRig shapes.
+* Blender add-on: full-rig limb IK targets and poles are parented to the root
+  control, so moving the pelvis or spine leaves the hands and feet planted while
+  the root control still moves the whole character.
+* Blender add-on: the full rig poses the torso with an FK control chain
+  (``spine`` + ``breast`` + the neck target) instead of a two-bone IK chain, so
+  the upper body bends predictably without spine twist. Spine FK controls have
+  translation locked, so ``CTRL-pelvis`` is the only control that moves the
+  whole body. Quick IK still uses a torso IK chain with a synthetic pole in
+  front of the chest.
+* Blender add-on: controls are parented to the chain anchor in the bone hierarchy,
+  keeping the limb rigid when the shoulder or pelvis rotates.
+* IK detection now understands creature and quadruped anatomy: ``humerus``/``ulna``/
+  ``carpal``, ``femur``/``fibula``/``tarsal``, ``upleg``/``foreleg``, ``uparm`` and
+  ``thigh``/``knee``/``calf`` rigs, skips the intermediate knee/elbow joint, and
+  finds the paw target below link bones. Rigs with ``jointN`` names (boars,
+  tsarevich) and multi-legged mobs (ticks) are handled by mirrored four-bone
+  limb detection.
+* Blender add-on: new **Generate Full Rig** workflow builds a complete rigify-style
+  control rig from the sidecar on the imported armature: non-deforming control
+  bones with custom shapes, root/pelvis/head controls, IK and pole targets, an
+  FK spine chain, foot and toe handles, per-chain IK influence channels, and **Controls**/**Deform**/
+  **Mechanism** bone collections. Every control gets a scaled custom-shape widget
+  (root crosshair, pelvis plate, IK spheres, FK arrows, foot outlines and more)
+  so it is easy to grab in Pose mode.
+  Re-running replaces the previous rig and **Rebuild** regenerates it from the
+  stored document.
 
 🐛 Fixed
 ----------------------------------------
@@ -31,10 +98,8 @@ Unreleased
   IK goals are parented to the bone that owns the chain instead of the armature.
 * Blender add-on: added an ``IK On/Off`` switch (and ``All``) to pose a chain in FK
   when IK is driving the bones.
-* Blender add-on: controls are grouped in an **SCFile IK Controls** collection and
-  drawn in front of the mesh; a new **Select target** button jumps from a limb bone
-  to its control. The helper and scaler bones are driven by IK, so they are not
-  controls.
+* Blender add-on: helpers and scalers are driven by IK; a **Select target** button
+  jumps from a limb bone to its control empty in Pose mode.
 * Blender add-on: re-enabling IK now snaps each target onto the current FK pose, so
   the limb no longer jumps back to its old goal. Added **Snap to pose** and
   **Reset pose** buttons, per-chain toggles and pole controls in a **Chains** list.

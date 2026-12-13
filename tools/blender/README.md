@@ -34,8 +34,82 @@ up the new version.
 
 1. Import the converted `model.glb` or `model.fbx`.
 2. Select the armature.
-3. Open `View3D > Sidebar > SCFile` and press **Import IK JSON**.
-4. Pick the matching `model.ik.json`.
+3. Open `View3D > Sidebar > SCFile`.
+4. Pick one of the two workflows:
+   - **Generate Full Rig** builds a rigify-style control rig (recommended);
+   - **Quick IK (empties)** builds the lightweight empty-based setup below.
+
+## Full rig (rigify-style)
+
+**Generate Full Rig** reads the sidecar and turns the imported armature into a
+complete control rig:
+
+- real, non-deforming control bones with CloudRig-style custom shapes instead of
+  empties; limbs and shoulders use rounded-rectangle widgets;
+- a **root** and a **pelvis** control that move the whole body; the pelvis also
+  drives the parent pelvic/hip bone so belly and armor weights follow it;
+- **IK target** and **pole** control bones for every limb, so the bend plane can
+  be twisted directly in Pose mode; they are parented to the root control, so
+  hands and feet stay planted when you move the pelvis or spine;
+- an **FK spine chain** (`spine`, `breast` and the neck target) parented to the
+  pelvis, so the torso bends predictably without IK twisting the spine; its
+  location is locked, leaving **CTRL-pelvis** as the only control that moves the
+  whole body;
+- **shoulder** controls for arm anchors named like a shoulder or clavicle;
+- **foot** and **toe** rotation controls for every leg;
+- a **head** control when the rig has a head bone;
+- per-chain **IK influence** stored as a custom property on the armature, so IK
+  and FK can be blended or keyed; **IK On/Off** still toggles a chain instantly
+  and snaps the target to the current pose;
+- bone collections **SCFile Controls**, **SCFile Deform** and
+  **SCFile Mechanism**; the original deform bones are hidden by default and can
+  be shown again with **Deform bones**;
+- the armature is drawn in front of the mesh and the controls stay clickable
+  inside the body.
+
+The generated bones keep the original skin weights untouched: only non-deform
+control bones are added, and the mesh keeps its existing armature modifier.
+Re-running **Generate Full Rig** replaces the previous rig. **Rebuild** rebuilds
+it from the document stored on the armature without opening a file.
+
+## Jiggle physics
+
+Sidecars exported with schema ``scfile.ik/3`` and newer also contain a
+``jiggle`` section: the ``*jiggle*``, ``*cluster*``, ``*clustel*`` and ``*veil*``
+bone chains grouped by root. The add-on turns those chains into damped springs
+that are stepped on every frame change *and* by a live timer while the timeline
+is paused, so hair, cloth and body secondary-motion bones lag behind the body
+and settle again even when you drag the pelvis in the viewport.
+
+- the **Jiggle physics** box in the sidebar shows the detected chain count and
+  lets you tune **Stiffness**, **Damping** and **Gravity**; the defaults
+  (50 / 20 / 0.15) give a calm, heavy settle without the jumpy overshoot;
+- **Live update while paused** keeps the springs running when the timeline is
+  stopped; the live update pauses only while the transform gizmo is dragged
+  (writing pose data then breaks the gizmo) and resumes on release. Move bones
+  with ``G``/``R``/``S`` to see the live jiggle during the move. Turn the option
+  off and the jiggle still runs when the frame changes;
+- **Reset** clears the simulation state and puts the jiggle bones back on their
+  rest orientation;
+- the model file itself stores no spring values, so the defaults are only a
+  starting point and can be adjusted per armature.
+
+To verify it:
+
+1. Import the model and click **Generate Full Rig** (or **Quick IK**).
+2. Play or scrub the timeline: the jiggle bones should not follow the body
+   rigidly.
+3. Move or rotate **CTRL-pelvis** (quick IK: the **CUBE** pelvis empty) with
+   ``G``/``R``/``S`` without playing. The live simulation should make the
+   jiggle, cluster and veil bones swing past the rest pose and settle; playing
+   the timeline gives the same result frame by frame. A gizmo drag pauses the
+   live spring while the mouse button is held and resumes on release.
+4. Use **Check rig** to confirm that the IK chains still reach their targets
+   while the jiggle simulation is running.
+
+## Quick IK (empties)
+
+`Import IK JSON` creates the lightweight setup described below.
 
 The add-on creates, in a collection called **SCFile IK Controls**:
 
@@ -43,13 +117,17 @@ The add-on creates, in a collection called **SCFile IK Controls**:
 - an **ARROW** empty exactly on the pole helper bone (`*_elbow_helper`,
   `*_knee_helper`), pointing towards the bending plane;
 - **CIRCLE** empties for the foot and toe of every leg;
-- an `IK` constraint on the lower limb bone (`*_forearm`, `*_calf`).
+- a **CUBE** pelvis empty that drives `pelvic_0` (or the rig's hip bone);
+- an `IK` constraint on the lower limb bone (`*_forearm`, `*_calf`);
+- for the torso, an `IK` chain on `spine`/`breast` with an **ARROW** pole placed
+  in front of the chest (the source rig has no spine helper bone).
 
 The controls are drawn **in front** of the mesh, so they stay clickable even
 inside the body. The SPHERE and the ARROW are parented to the bone that **owns**
-the chain (the shoulder for arms, the pelvis for legs), not to the armature and
-not inside the chain. The foot circle follows the calf and the toe circle
-follows the foot, so they stay on the joint when the leg moves. This matters:
+the chain (the shoulder for arms, the pelvis for legs, `pelvic_0` for the spine),
+not to the armature and not inside the chain. The foot circle follows the calf
+and the toe circle follows the foot, so they stay on the joint when the leg
+moves. This matters:
 
 - an armature-parented goal stays fixed in space, so rotating the shoulder
   drags the limb towards it and it slides like a piston;
@@ -76,6 +154,9 @@ Use the controls instead:
 - grab the **SPHERE target empty** to move the hand or foot;
 - grab the **ARROW pole empty** to twist the bending plane (it sits on the pole
   helper bone at the elbow/knee);
+- grab the **CUBE pelvis empty** to move the hips and the whole torso in Object mode;
+- grab the **SPHERE spine target** to bend the torso, and its **ARROW pole** to
+  choose the bend direction;
 - rotate the **CIRCLE foot empty** to pitch or roll the foot, and the **CIRCLE
   toe empty** for the toe (the circles are `Copy Rotation` handles, they do not
   move the bone);
@@ -163,7 +244,12 @@ synthetic two-bone chain through the `bpy` wheel and assert that:
 - **Check rig** reports every chain;
 - **Hide helpers** and the bone colours apply to the right bones;
 - foot and toe circles are created and rotate the bones;
-- re-importing replaces the setup instead of stacking duplicates.
+- re-importing replaces the setup instead of stacking duplicates;
+- **Generate Full Rig** creates non-deforming control bones with widgets, bone
+  collections, bone-targeted IK/pole constraints and an FK spine chain;
+- switching from IK to FK keeps the pose on the FK control bones;
+- control bones get correctly scaled custom-shape widgets;
+- regenerating the full rig replaces the previous controls without duplicates.
 
 Install `bpy` to run them:
 

@@ -12,8 +12,11 @@ from .enums import (
 )
 from .ik import (
     IK_SCHEMA,
+    IK_SCHEMA_V1,
+    IK_SCHEMA_V2,
     IkBone,
     IkChain,
+    IkJiggle,
     IkPole,
     IkRig,
     IkTarget,
@@ -66,8 +69,11 @@ __all__ = (
     "AnimationClip",
     "BlendShape",
     "IK_SCHEMA",
+    "IK_SCHEMA_V1",
+    "IK_SCHEMA_V2",
     "IkBone",
     "IkChain",
+    "IkJiggle",
     "IkPole",
     "IkRig",
     "IkTarget",

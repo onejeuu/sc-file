@@ -85,9 +85,14 @@ IK sidecar
   hound.ik.json
 
 The document contains every bone with its parent and head/tail position, the
-detected arm and leg chains, their target bones, and the pole helpers.
+detected arm, leg and torso (``spine``) chains, their target bones, the pole
+helpers, and the ``pelvis`` bone used for the hip control.
 It can be applied in Blender with the add-on from ``tools/blender`` in the
-repository, which creates the actual ``IK`` constraints and pole targets.
+repository. **Generate Full Rig** turns it into a rigify-style control rig with
+root/pelvis/head controls, IK and pole targets for limbs, an FK spine chain,
+foot/toe handles, FK controls and per-chain IK influence; controls use scaled
+custom-shape widgets in Pose mode.
+**Quick IK** creates the lighter empty-based constraints instead.
 
 The flag also enables skeleton parsing, so ``--skeleton`` is not required.
 Only ``.glb`` and ``.fbx`` targets are meaningful: ``.obj`` has no armature.
