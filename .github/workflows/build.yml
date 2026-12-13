@@ -1,0 +1,66 @@
+name: Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: Linux
+            artifact: scfile-linux-x64
+            files: scfile_linux_portable_x64
+            cmd: mv dist/scfile scfile_linux_portable_x64 && chmod +x scfile_linux_portable_x64
+          - os: windows-latest
+            name: Windows
+            artifact: scfile-windows-x64
+            files: |
+              scfile_windows_portable_x64.exe
+              scfile_windows_setup_x64.exe
+            cmd: mv dist/scfile.exe scfile_windows_portable_x64.exe
+
+    runs-on: ${{ matrix.os }}
+    name: Build ${{ matrix.name }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Install Qt Runtime
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install --yes libegl1
+
+      - name: Build Portable
+        run: uv run --group build --extra gui scripts/build.py
+        env:
+          QT_QPA_PLATFORM: offscreen
+
+      - name: Prepare Portable
+        shell: bash
+        run: ${{ matrix.cmd }}
+
+      - name: Install Inno Setup
+        if: runner.os == 'Windows'
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build Setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          uv run --group build --extra gui scripts/build.py --setup
+          Move-Item dist/scfile_setup.exe scfile_windows_setup_x64.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.files }}
+          retention-days: 14
