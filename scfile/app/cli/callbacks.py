@@ -1,4 +1,6 @@
 import click
+from rich.markdown import Markdown
+from rich.text import Text
 
 from scfile import __version__ as SEMVER
 from scfile.app import updates
@@ -47,7 +49,14 @@ def updates_callback(
             console.info("✅ You are using the latest version")
 
         case UpdateStatus.AVAILABLE:
-            console.info(f"🔄 Update available: {check.url}")
+            console.info(f"🔄 Update available: {check.version or check.url}")
+            if check.body:
+                console.print(Text())
+                console.print(Text("Release notes", style="bold"))
+                console.print(Markdown(check.body))
+
+            if check.url:
+                console.print(f"\n{check.url}")
 
         case UpdateStatus.ERROR:
             console.error(f"❌ Could not check for updates: {check.message}")

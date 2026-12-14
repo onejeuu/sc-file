@@ -90,7 +90,10 @@ def test_dev(
     monkeypatch.setattr(updates, "current", lambda: local)
     monkeypatch.setattr(updates, "_fetch", lambda _: remote)
 
-    assert updates.check("6.0.0-dev").status is status
+    result = updates.check("6.0.0-dev")
+
+    assert result.status is status
+    assert result.body is None
 
 
 def test_fetch(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -111,3 +114,75 @@ def test_fetch(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_fetch_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(updates.urllib.request, "urlopen", lambda *args, **kwargs: (_ for _ in ()).throw(OSError()))
     assert updates._fetch("https://example.invalid") is None
+
+
+def test_extract_release_notes() -> None:
+    marker = updates.RELEASE_NOTES_MARKER
+    notes = "### Added\n- Added a feature.\n\n### Changed\n- Changed existing behavior."
+    body = (
+        "## `December 09, 2026`\n\n"
+        f"{marker}\n"
+        f"{notes}\n"
+        f"{marker}\n\n"
+        "### Downloads\n\n"
+        "| System | Build |\n"
+        "| --- | --- |\n"
+        "| Windows | Setup |\n\n"
+        "**API Changelog:** [v6.7.0](https://example.com/changelog)\n"
+        "**Full Changelog:** https://example.com/compare"
+    )
+
+    assert updates._extract_release_notes(body) == notes
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        None,
+        "",
+        "Release body without markers",
+        f"before\n{updates.RELEASE_NOTES_MARKER}\nnotes without closing marker",
+        f"before\n{updates.RELEASE_NOTES_MARKER}\n\n{updates.RELEASE_NOTES_MARKER}\nafter",
+    ],
+)
+def test_extract_release_notes_empty(body: str | None) -> None:
+    assert updates._extract_release_notes(body) is None
+
+
+def test_release_fetches_notes(monkeypatch: pytest.MonkeyPatch) -> None:
+    marker = updates.RELEASE_NOTES_MARKER
+    notes = "### Added\n- Added a feature.\n\n### Changed\n- Changed existing behavior."
+    body = f"Release metadata\n\n{marker}\n{notes}\n{marker}\n\n### Downloads"
+    requests: list[str] = []
+
+    def fetch(url: str) -> dict[str, str]:
+        requests.append(url)
+        return {"tag_name": "v6.1.0", "body": body}
+
+    monkeypatch.setattr(updates, "_fetch", fetch)
+
+    result = updates.check("6.0.0")
+
+    assert result.status is UpdateStatus.AVAILABLE
+    assert result.version == "v6.1.0"
+    assert result.url == f"https://github.com/{updates.REPO}/releases/tag/v6.1.0"
+    assert result.body == notes
+    assert requests == [f"https://api.github.com/repos/{updates.REPO}/releases/latest"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        None,
+        "Release body without markers",
+        123,
+    ],
+)
+def test_release_without_notes(body: object, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(updates, "_fetch", lambda _: {"tag_name": "v6.1.0", "body": body})
+
+    result = updates.check("6.0.0")
+
+    assert result.status is UpdateStatus.AVAILABLE
+    assert result.version == "v6.1.0"
+    assert result.body is None
