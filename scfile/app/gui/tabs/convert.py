@@ -179,8 +179,8 @@ class ConvertForm(QWidget):
     @override
     def minimumSizeHint(self) -> QSize:
         size = super().minimumSizeHint()
-        width = self.structure.layout().minimumSize().width()
-        for layout in (self.output_card.content, self.output_card.layout(), self.layout()):
+        width = self._structure_layout.minimumSize().width()
+        for layout in (self.output_card.content, self.output_card.outer_layout, self._main_layout):
             margins = layout.contentsMargins()
             width += margins.left() + margins.right()
         size.setWidth(max(size.width(), width))
@@ -259,6 +259,7 @@ class ConvertForm(QWidget):
 
     def _build_ui(self, output: Path) -> None:
         layout = QVBoxLayout(self)
+        self._main_layout = layout
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
 
@@ -408,6 +409,7 @@ class ConvertForm(QWidget):
         self.structure = QWidget()
         self.structure.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         section = QVBoxLayout(self.structure)
+        self._structure_layout = section
         section.setContentsMargins(0, 0, 0, 0)
         section.setSpacing(4)
         label = QLabel(strings.get("label.convert.output.layout"))
@@ -575,7 +577,9 @@ class ConvertTab(QWidget):
         errors = (
             "tooltip.task.busy" if self.tasks.busy else None,
             "tooltip.convert.invalid.sources" if not sources else None,
-            "tooltip.convert.invalid.targets" if not (self.counter.busy or self.counter.count) else None,
+            "tooltip.convert.invalid.targets"
+            if not self.form.filters or not (self.counter.busy or self.counter.count)
+            else None,
             "tooltip.convert.invalid.output" if not self.form.output_valid else None,
         )
         return next((error for error in errors if error), None)
@@ -654,4 +658,3 @@ class ConvertTab(QWidget):
     def closeEvent(self, event: QCloseEvent) -> None:
         self.stop()
         super().closeEvent(event)
-

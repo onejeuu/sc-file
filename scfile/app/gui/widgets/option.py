@@ -30,16 +30,7 @@ class OptionWidget(QWidget):
         self.checkbox.toggled.connect(self.changed.emit)
 
         if icon is None:
-            if hint:
-                title = QLabel(text)
-                title.setStyleSheet(Styles.LABEL)
-                title.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-                layout.addWidget(title)
-                self.checkbox.setText(hint)
-            else:
-                self.checkbox.setText(text)
-
-            self.checkbox.setStyleSheet(Styles.OPTION_CHECKBOX)
+            self.checkbox.setText(text)
             layout.addWidget(self.checkbox)
             return
 

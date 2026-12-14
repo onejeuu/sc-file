@@ -241,8 +241,7 @@ class VersionWidget(QWidget):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.setStyleSheet(Styles.VERSION_BADGE)
-        self.setFixedWidth(52)
-        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         full_version = f"v{SEMVER.removeprefix('v')}"
         self.setToolTip(f"{full_version} · {strings.get('update.check')}")
 
@@ -253,7 +252,7 @@ class VersionWidget(QWidget):
 
         v = Version.parse(SEMVER)
         base = f"v{v.major}.{v.minor}.{v.patch}" if v else SEMVER
-        self.setFixedSize(52, 36 if v and v.suffix else 22)
+        self.setFixedHeight(36 if v and v.suffix else 22)
 
         self.text_label = QLabel(base)
         self.text_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)

@@ -51,7 +51,7 @@ FORMAT_GROUPS = (
     FormatGroup(
         name="documents",
         label="format.documents",
-        display=("itemnames.dat", "sd0-4"),
+        display=("itemnames.dat", "common", "prefs", "sd*"),
         formats=(FileFormat.NBT,),
     ),
 )

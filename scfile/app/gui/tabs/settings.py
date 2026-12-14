@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 
 from PySide6.QtCore import QSignalBlocker, QSize, Qt, Signal
@@ -6,7 +5,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QSlider, QVBoxLayout, QWidget
 
 from scfile.app import files
-from scfile.app.consts import DEFAULT_OUTPUT
+from scfile.app.consts import DEFAULT_OUTPUT, DEFAULT_WORKERS
 from scfile.app.game import GameRoot
 from scfile.app.gui import strings
 from scfile.app.gui.settings import Settings
@@ -111,12 +110,11 @@ class SettingsTab(QWidget):
         controls_layout.setSpacing(10)
         self.workers_slider = QSlider(Qt.Orientation.Horizontal)
         self.workers_slider.setStyleSheet(Styles.SLIDER)
-        self.workers_slider.setRange(1, min(99, os.cpu_count() or 4))
+        self.workers_slider.setRange(1, DEFAULT_WORKERS)
         self.workers_slider.setValue(self.settings.workers)
         self.workers_spin = WorkersSpinBox()
         self.workers_spin.setStyleSheet(Styles.SPIN)
         self.workers_spin.setFixedWidth(74)
-        self.workers_spin.setRange(1, 99)
         self.workers_spin.setValue(self.settings.workers)
         self.workers_slider.valueChanged.connect(self.workers_spin.setValue)
         self.workers_spin.valueChanged.connect(self._set_workers)

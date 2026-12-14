@@ -1,7 +1,7 @@
 """Content representation containers."""
 
 from dataclasses import dataclass, field
-from typing import ClassVar
+from typing import ClassVar, Mapping, Sequence
 
 from scfile.enums import FileKind
 
@@ -11,7 +11,7 @@ from .textures import CubemapTexture, DefaultTexture, Texture, TextureMeta
 
 
 type DocumentPrimitive = int | float | bytes | str
-type DocumentValue = None | DocumentPrimitive | list[DocumentValue] | dict[str, DocumentValue]
+type DocumentValue = None | DocumentPrimitive | Sequence[DocumentValue] | Mapping[str, DocumentValue]
 
 type ArchiveEntry = tuple[str, bytes]
 

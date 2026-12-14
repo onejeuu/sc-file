@@ -20,6 +20,7 @@ TABLES = {
     schemas.Lang: "lang.csv",
     schemas.Hashmap: "hashmap.csv",
     schemas.Sign: "sign.csv",
+    schemas.Pack: "pack.csv",
     schemas.Arms: "animate.arms.csv",
     schemas.Face: "animate.face.csv",
     schemas.Body: "animate.body.csv",
@@ -84,6 +85,9 @@ def _document(
             return [
                 schemas.Sign(path=path, filesize=filesize, version=version, textures=len(textures), mipmaps=mipmaps)
             ]
+
+        case ".pack", {"models": list() as models}:
+            return [schemas.Pack(path=path, filesize=filesize, models=len(models))]
 
         case _:
             return []

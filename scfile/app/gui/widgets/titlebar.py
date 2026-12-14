@@ -2,10 +2,11 @@ from typing import override
 
 from PySide6.QtCore import QEvent, QObject, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QMouseEvent, QPainter, QPainterPath, QPixmap, QRegion
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QMainWindow, QPushButton, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QMainWindow, QPushButton, QSizePolicy, QWidget
 
 from scfile.app import files
-from scfile.app.gui.styles import Colors, Styles
+from scfile.app.gui import strings
+from scfile.app.gui.styles import WINDOW_CORNER_RADIUS, Colors, Styles
 
 
 class TitleBar(QWidget):
@@ -14,29 +15,31 @@ class TitleBar(QWidget):
         self.qwindow = qwindow
         self.setObjectName("titleBar")
         self.setFixedHeight(32)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setStyleSheet(Styles.TITLE_BAR)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
+        self.title_layout = layout
+        layout.setContentsMargins(56, 0, 0, 0)
         layout.setSpacing(0)
-
-        brand = QWidget()
-        brand.setObjectName("titleBrand")
-        brand.setFixedWidth(56)
-        brand_layout = QHBoxLayout(brand)
-        brand_layout.setContentsMargins(0, 0, 0, 0)
-        icon = QLabel()
-        icon.setObjectName("windowIcon")
-        icon.setPixmap(qwindow.windowIcon().pixmap(18, 18))
-        icon.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        brand_layout.addWidget(icon, 0, Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(brand)
 
         title = QLabel(qwindow.windowTitle())
         title.setObjectName("windowTitle")
+        title.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
         title.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         layout.addSpacing(12)
         layout.addWidget(title)
+
+        self.toggle_spacing = QWidget()
+        self.toggle_spacing.setFixedWidth(8)
+        layout.addWidget(self.toggle_spacing)
+        self.title_label = title
+        self.sidebar_toggle = QPushButton()
+        self.sidebar_toggle.setObjectName("sidebarToggleButton")
+        self.sidebar_toggle.setFixedSize(32, 32)
+        self.sidebar_toggle.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.sidebar_toggle.setIconSize(QSize(16, 16))
+        layout.addWidget(self.sidebar_toggle)
         layout.addStretch()
 
         self.minimize = self._button("minimize", "minimizeButton", qwindow.showMinimized)
@@ -51,18 +54,30 @@ class TitleBar(QWidget):
     def _button(self, icon: str, name: str, action) -> QPushButton:
         button = QPushButton()
         button.setObjectName(name)
-        button.setFixedSize(42, 31)
+        button.setFixedSize(42, 32)
         button.setCursor(Qt.CursorShape.ArrowCursor)
-        button.setIcon(_icon(icon))
+        button.setIcon(_icon(f"window.{icon}"))
         button.setIconSize(QSize(14, 14))
         button.clicked.connect(action)
         return button
+
+    def set_sidebar_expanded(self, expanded: bool) -> None:
+        name = "sidebar.open" if expanded else "sidebar.close"
+        tooltip = "tooltip.sidebar.collapse" if expanded else "tooltip.sidebar.expand"
+        self.sidebar_toggle.setIcon(_icon(name))
+        self.sidebar_toggle.setToolTip(strings.get(tooltip))
+
+    def set_sidebar_width(self, width: int) -> None:
+        title_end = self.title_layout.contentsMargins().left() + 12 + self.title_label.sizeHint().width()
+        toggle_left = width - self.sidebar_toggle.width()
+        self.toggle_spacing.setFixedWidth(max(8, toggle_left - title_end))
 
     def _toggle_maximized(self) -> None:
         self.qwindow.showNormal() if self.qwindow.isMaximized() else self.qwindow.showMaximized()
 
     def _sync_maximize(self) -> None:
-        self.maximize.setIcon(_icon("restore" if self.qwindow.isMaximized() else "maximize"))
+        icon = "restore" if self.qwindow.isMaximized() else "maximize"
+        self.maximize.setIcon(_icon(f"window.{icon}"))
 
     @override
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
@@ -89,13 +104,21 @@ class TitleBar(QWidget):
         super().mouseDoubleClickEvent(event)
 
 
+def _rounded_region(widget: QWidget, radius: int) -> QRegion:
+    outline = QPainterPath()
+    outline.addRoundedRect(QRectF(widget.rect()), radius, radius)
+    return QRegion(outline.toFillPolygon().toPolygon())
+
+
 class WindowResizeFrame(QObject):
-    def __init__(self, qwindow: QMainWindow, surface: QWidget):
+    def __init__(self, qwindow: QMainWindow, surface: QWidget, body: QWidget):
         self.qwindow = qwindow
         self.surface = surface
+        self.body = body
         super().__init__(surface)
         self.handles = tuple(_ResizeHandle(qwindow, surface, edges) for edges in _EDGES)
         surface.installEventFilter(self)
+        body.installEventFilter(self)
         qwindow.installEventFilter(self)
         self._layout()
 
@@ -107,7 +130,15 @@ class WindowResizeFrame(QObject):
             self._layout()
         elif watched is qwindow and event.type() == QEvent.Type.WindowStateChange:
             self._layout()
+        elif watched is getattr(self, "body", None) and event.type() == QEvent.Type.Resize:
+            self._clip_body()
         return super().eventFilter(watched, event)
+
+    def _clip_body(self) -> None:
+        if self.qwindow.isMaximized() or self.qwindow.isFullScreen():
+            self.body.clearMask()
+        else:
+            self.body.setMask(_rounded_region(self.body, WINDOW_CORNER_RADIUS))
 
     def _layout(self) -> None:
         width = self.surface.width()
@@ -126,17 +157,18 @@ class WindowResizeFrame(QObject):
         )
         visible = not self.qwindow.isMaximized() and not self.qwindow.isFullScreen()
         maximized = not visible
+        if maximized:
+            self.qwindow.clearMask()
+        else:
+            # Leave room for the antialiased outer edge of the styled border.
+            self.qwindow.setMask(_rounded_region(self.qwindow, WINDOW_CORNER_RADIUS - 2))
+        self._clip_body()
+
         if self.surface.property("maximized") != maximized:
             self.surface.setProperty("maximized", maximized)
             style = self.surface.style()
             style.unpolish(self.surface)
             style.polish(self.surface)
-        if visible:
-            path = QPainterPath()
-            path.addRoundedRect(QRectF(self.qwindow.rect()), 8, 8)
-            self.qwindow.setMask(QRegion(path.toFillPolygon().toPolygon()))
-        else:
-            self.qwindow.clearMask()
         for handle, geometry in zip(self.handles, geometries, strict=True):
             handle.setGeometry(*geometry)
             handle.setVisible(visible)
@@ -185,7 +217,7 @@ _CURSORS = {
 
 
 def _icon(name: str) -> QIcon:
-    source = QPixmap(str(files.resource(f"assets/window.{name}.png")))
+    source = QPixmap(str(files.resource(f"assets/{name}.png")))
     icon = QIcon()
     icon.addPixmap(_tint(source, Colors.TEXT_SECONDARY.value), QIcon.Mode.Normal)
     icon.addPixmap(_tint(source, Colors.TEXT.value), QIcon.Mode.Active)

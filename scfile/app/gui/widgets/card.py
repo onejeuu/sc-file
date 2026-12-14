@@ -12,6 +12,7 @@ class CardWidget(QWidget):
         self.setStyleSheet(Styles.CARD)
 
         layout = QVBoxLayout(self)
+        self.outer_layout = layout
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
 
@@ -31,6 +32,6 @@ class CalloutWidget(CardWidget):
         super().__init__(parent=parent)
         self.setObjectName("callout")
         self.setStyleSheet(Styles.CALLOUT)
-        title = QLabel(title)
-        title.setStyleSheet(f"{Styles.LABEL} color: {Colors.INFO};")
-        self.layout().insertWidget(0, title)
+        label = QLabel(title)
+        label.setStyleSheet(f"{Styles.LABEL} color: {Colors.INFO};")
+        self.outer_layout.insertWidget(0, label)

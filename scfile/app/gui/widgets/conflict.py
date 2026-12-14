@@ -1,5 +1,13 @@
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QButtonGroup,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from scfile.app.gui import strings
 from scfile.app.gui.styles import Styles
@@ -27,6 +35,10 @@ class ConflictWidget(QWidget):
         self.buttons = QButtonGroup(self)
         self.buttons.setExclusive(True)
 
+        self.hint = QLabel()
+        self.hint.setStyleSheet(Styles.HINT)
+        self.buttons.buttonToggled.connect(self._update_hint)
+
         for option in OnConflict:
             button = QPushButton(strings.get(f"option.convert.onconflict.{option.value}"))
             button.setCheckable(True)
@@ -40,13 +52,14 @@ class ConflictWidget(QWidget):
         self.buttons.buttons()[0].setChecked(True)
         toggle_group.setStyleSheet(Styles.TOGGLE_GROUP)
 
-        hint = QLabel(strings.get("label.convert.onconflict.hint"))
-        hint.setStyleSheet(Styles.HINT)
-        hint.setWordWrap(True)
-
         layout.addWidget(label)
         layout.addWidget(toggle_group)
-        layout.addWidget(hint)
+        layout.addWidget(self.hint)
+
+    def _update_hint(self, button: QAbstractButton, checked: bool) -> None:
+        if checked:
+            option = OnConflict(button.property("conflict_option"))
+            self.hint.setText(strings.get(f"option.convert.onconflict.{option.value}.hint"))
 
     @property
     def value(self) -> OnConflict:

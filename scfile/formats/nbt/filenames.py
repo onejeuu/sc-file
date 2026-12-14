@@ -2,10 +2,6 @@ SUPPORTED_FILENAMES = (
     "itemnames.dat",
     "prefs",
     "common",
-    "sd0",
-    "sd1",
-    "sd2",
-    "sd3",
-    "sd4",
+    *(f"sd{i}" for i in range(100)),
 )
 """Supported NBT filenames."""

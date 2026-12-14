@@ -1,0 +1,96 @@
+#
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "🌀 Animation"
+msgstr "🌀 Анимации"
+
+msgid ""
+":ref:`animate <cli-animate>` applies animation data to ``.mcsb`` models."
+msgstr ""
+":ref:`animate <cli-animate>` применяет данные анимации к моделям ``.mcsb``."
+
+msgid "The result is a ``.glb`` file with applied animation clips."
+msgstr ""
+"В результате получается файл ``.glb`` с применёнными клипами анимации."
+
+msgid "Find related assets"
+msgstr "Поиск связанных ассетов"
+
+msgid "Animation and model are usually located in different directories."
+msgstr "Анимация и модель обычно находятся в разных папках."
+
+msgid "Paths below are relative to ``stalcraft/modassets/assets``."
+msgstr "Пути ниже относительны ``stalcraft/modassets/assets``."
+
+msgid "Operation"
+msgstr "Операция"
+
+msgid "Animation files"
+msgstr "Файлы анимации"
+
+msgid "Target models"
+msgstr "Целевые модели"
+
+msgid "Mappings"
+msgstr "Таблицы"
+
+msgid "Mapped ``.mcsb`` files"
+msgstr "Сопоставленные ``.mcsb`` файлы"
+
+msgid ""
+"``arms`` applies first-person weapon, item, and hands animations from "
+"``.mcvd`` clips to ``.mcsb`` models."
+msgstr ""
+"``arms`` применяет анимацию оружия, предметов и рук из ``.mcvd`` анимаций на"
+" ``.mcsb`` модели."
+
+msgid "Model and animation bones are matched by name."
+msgstr "Кости модели и анимации сопоставляются по именам."
+
+msgid ""
+"Weapon animations use a weapon model and the shared hands model "
+"``highpoly/character_hands.mcsb``. Some animations use hands only."
+msgstr ""
+"Для анимаций оружия используются модель оружия и общая модель рук "
+"``highpoly/character_hands.mcsb``. Некоторые анимации используют только "
+"руки."
+
+msgid "For example"
+msgstr "Например"
+
+msgid "``face`` applies facial ``.mcvd`` clips to a head ``.mcsb`` model."
+msgstr ""
+"``face`` применяет лицевую ``.mcvd`` анимацию на ``.mcsb`` модель головы."
+
+msgid "Models are matched by morph channel names."
+msgstr "Модели сопоставляются по именам каналов морфинга."
+
+msgid ""
+"Blender source files for 3D avatar facial mocap: `forum.exbo.net <3D Avatar "
+"Facial Mocap_>`_"
+msgstr ""
+"Исходники Blender для лицевого мокапа 3D аватаров: `forum.exbo.net <3D "
+"Avatar Facial Mocap_>`_"
+
+msgid "``body`` applies skeletal ``.mcal`` clips to body ``.mcsb`` model."
+msgstr ""
+"``body`` применяет скелетную ``.mcal`` анимацию на ``.mcsb`` модель тела."
+
+msgid "Models are matched by bone index."
+msgstr "Модели сопоставляются по индексу костей."
+
+msgid "``--raw`` keeps technical and duplicate clips."
+msgstr "``--raw`` сохраняет технические клипы и дубликаты."
+
+msgid ""
+"MCAL support remains experimental. The format and practical workflows are "
+"not yet fully understood. Report any problem or idea for improvement in "
+"`Issues`_."
+msgstr ""
+"Поддержка MCAL остается экспериментальной. Формат и практические рабочие "
+"процессы еще не полностью изучены. Сообщайте о проблемах или идеях для "
+"улучшения в `Issues`_."

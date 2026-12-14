@@ -1,0 +1,305 @@
+#
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "🚀 Usage"
+msgstr "🚀 Использование"
+
+msgid "Quick Start"
+msgstr "Быстрый старт"
+
+msgid "🖥️ **GUI**"
+msgstr "🖥️ **Интерфейс**"
+
+msgid ""
+"Launch ``scfile.exe`` without arguments to open the graphical interface. Use"
+" **Converter** for standalone assets, **Animation** for model and animation "
+"pairs, **Map cache** for region caches, and **2D Map** for map tiles."
+msgstr ""
+"Запустите ``scfile.exe`` без аргументов, чтобы открыть графический "
+"интерфейс. Используйте **Конвертер** для отдельных ассетов, **Анимации** для"
+" пар моделей и анимаций, **Кэш карты** для кэшей регионов, и **2D Карта** "
+"для тайлов карты."
+
+msgid "📥 **Drag & Drop**"
+msgstr "📥 **Drag & Drop**"
+
+msgid ""
+"Drag files or folders directly onto ``scfile.exe`` in File Explorer. "
+"Supported files are converted to default formats and saved alongside the "
+"source file."
+msgstr ""
+"Перетащите файлы или папки напрямую на ``scfile.exe`` в проводнике. "
+"Поддерживаемые файлы будут преобразованы в стандартные форматы и сохранены "
+"рядом с исходным файлом."
+
+msgid "🖱️ **Open With**"
+msgstr "🖱️ **Открыть с помощью**"
+
+msgid ""
+"Set ``scfile.exe`` as the default program for opening supported file types. "
+"Double-clicking any such file in Explorer will convert it and save output "
+"alongside the source file."
+msgstr ""
+"Установите ``scfile.exe`` как программу по умолчанию для открытия "
+"поддерживаемых типов файлов. Двойной клик на таком файле в проводнике "
+"преобразует его и сохранит результат рядом с исходным файлом."
+
+msgid ""
+"To set up: right-click a file → **Open With** → choose ``scfile.exe`` and "
+"check **Always use this app**."
+msgstr ""
+"Чтобы настроить: щелкните правой кнопкой мыши на файл → **Открыть с "
+"помощью** → выберите ``scfile.exe`` и отметьте **Всегда использовать это "
+"приложение**."
+
+msgid "📟 **Command Line**"
+msgstr "📟 **Командная строка**"
+
+msgid ""
+"Run ``scfile.exe --help`` to see all available arguments and options. Paths "
+"are routed automatically to commands by context."
+msgstr ""
+"Запустите ``scfile.exe --help``, чтобы увидеть все доступные аргументы и "
+"опции. Пути автоматически маршрутизируются к соответствующим командам исходя"
+" из контекста."
+
+msgid "📖 **Python Library**"
+msgstr "📖 **Библиотека Python**"
+
+msgid "Install the package from PyPI: ``pip install sc-file -U``."
+msgstr "Установите пакет из PyPI: ``pip install sc-file -U``."
+
+msgid "Use ``scfile`` package from your Python scripts."
+msgstr "Используйте библиотеку ``scfile`` в своих скриптах."
+
+msgid ":doc:`Full API Reference </api/index>`"
+msgstr ":doc:`Подробное описание API </api/index>`"
+
+msgid "Example"
+msgstr "Пример"
+
+msgid "Command Line Interface"
+msgstr "Интерфейс командной строки"
+
+msgid "General"
+msgstr "Общее"
+
+msgid ""
+"Available commands: ``convert``, ``animate``, ``mapcache``, and "
+"``maptiles``."
+msgstr ""
+"Доступные команды: ``convert``, ``animate``, ``mapcache`` и ``maptiles``."
+
+msgid ""
+"When paths are supplied without a command, the CLI selects one from their "
+"names and formats."
+msgstr ""
+"Когда пути предоставлены без команды, CLI выбирает одну из них по имени и "
+"формату."
+
+msgid "Show the program version and exit."
+msgstr "Показать версию программы и выйти."
+
+msgid ""
+"Check for available updates on GitHub Releases and exit. Requires internet "
+"connection."
+msgstr ""
+"Проверить наличие обновлений на GitHub Releases и выйти. Требуется интернет."
+
+msgid "Default command. Converts game assets to standard formats."
+msgstr ""
+"Команда по умолчанию. Конвертирует игровые ассеты в стандартные форматы."
+
+msgid ":doc:`Usage guide → <convert>`"
+msgstr ":doc:`Руководство по использованию → <convert>`"
+
+msgid ""
+"One or more files or directories. Accepts absolute and relative paths. Only "
+"supported files are processed."
+msgstr ""
+"Один или несколько файлов или каталогов. Принимает абсолютно и относительные"
+" пути. Только поддерживаемые файлы обрабатываются."
+
+msgid ""
+"Output directory for converted files. If not specified, output files are "
+"saved alongside the source file."
+msgstr ""
+"Каталог для преобразованных файлов. Если не указан, файлы сохраняются рядом "
+"с исходным файлом."
+
+msgid "Preferred output format for models."
+msgstr "Предпочитаемый формат для моделей."
+
+msgid "Accepted values: ``obj``, ``glb``, ``fbx``."
+msgstr "Допустимые значения: ``obj``, ``glb``, ``fbx``."
+
+msgid "Default is ``obj``."
+msgstr "По умолчанию: ``obj``."
+
+msgid "When ``--skeleton`` or ``--animation`` is used, default is ``glb``."
+msgstr ""
+"При использовании ``--skeleton`` или ``--animation``, по умолчанию: ``glb``."
+
+msgid "Process only the specified source formats. May be repeated."
+msgstr "Обрабатывать только указанные форматы. Может быть повторено."
+
+msgid "Export model skeleton (armature)."
+msgstr "Экспортировать скелет модели."
+
+msgid "Supported by: ``glb``, ``fbx``."
+msgstr "Поддерживается: ``glb``, ``fbx``."
+
+msgid "Export embedded animation clips. Implies ``--skeleton``."
+msgstr ""
+"Экспортировать встроенные анимационные клипы. Включает ``--skeleton``."
+
+msgid "What to do when an output file already exists in output directory."
+msgstr "Что делать, если файл уже существует в выходном каталоге."
+
+msgid "Accepted values: ``replace``, ``rename``, ``skip``."
+msgstr "Допустимые значения: ``replace``, ``rename``, ``skip``."
+
+msgid "Default is ``replace``."
+msgstr "По умолчанию: ``replace``."
+
+msgid "``replace``: Replace existing file."
+msgstr "``replace``: Заменить существующий файл."
+
+msgid "``rename``: Add numeric suffix: ``model (1).obj``, ``model (2).obj``."
+msgstr ""
+"``rename``: Добавить числовой суффикс: ``model (1).obj``, ``model (2).obj``."
+
+msgid "``skip``: Keep existing file."
+msgstr "``skip``: Оставить существующий файл."
+
+msgid "Output layout inside ``--output``. Defaults to ``rooted``."
+msgstr "Структура внутри ``--output``. По умолчанию: ``rooted``."
+
+msgid "Accepted values: ``rooted``, ``relative``, ``dump``."
+msgstr "Допустимые значения: ``rooted``, ``relative``, ``dump``."
+
+msgid ":doc:`Output structure examples → <convert>`"
+msgstr ":doc:`Примеры структуры вывода → <convert>`"
+
+msgid "Number of worker threads. Default: CPU count."
+msgstr "Количество потоков. По умолчанию: ``количество CPU``."
+
+msgid "Set to ``0`` for sequential execution."
+msgstr "Установите в ``0`` для последовательного выполнения."
+
+msgid "Show the result of every processed file."
+msgstr "Показать результат обработки каждого файла."
+
+msgid ""
+"Applies external animation data to one or more ``.mcsb`` models and exports "
+"a ``.glb`` file. Each subcommand accepts ``-O, --output`` for a GLB file or "
+"directory. Without it, the GLB is saved next to the animation source."
+msgstr ""
+"Применяет внешние данные анимации к одному или нескольким ``.mcsb`` моделям "
+"и экспортирует ``.glb`` файл. Каждая подкоманда принимает ``-O, --output`` "
+"для GLB файла или директории. Без него GLB сохраняется рядом с исходным "
+"файлом анимации."
+
+msgid ":doc:`Usage guide → <animate>`"
+msgstr ":doc:`Руководство по использованию → <animate>`"
+
+msgid ""
+"Apply a first-person ``.mcvd`` animation to a weapon ``.mcsb`` model. Add an"
+" optional hands model."
+msgstr ""
+"Применить ``.mcvd`` анимацию от первого лица к ``.mcsb`` оружию. Опционально"
+" добавьте модель рук."
+
+msgid "Apply a facial ``.mcvd`` animation to a head ``.mcsb`` model."
+msgstr "Применить ``.mcvd`` лицевую анимацию к ``.mcsb`` голове."
+
+msgid "Apply an ``.mcal`` skeletal animation library to an ``.mcsb`` model."
+msgstr "Применить ``.mcal`` скелетную анимацию к ``.mcsb`` модели."
+
+msgid "Keep technical and duplicate clips."
+msgstr "Сохранять технические клипы и дубликаты."
+
+msgid "Assembles flat ``r.<x>.<z>.ol`` map tiles into one JPEG or PNG image."
+msgstr ""
+"Собирает плоские тайлы ``r.<x>.<z>.ol`` в одно изображение JPEG или PNG."
+
+msgid ":doc:`Usage guide → <maptiles>`"
+msgstr ":doc:`Руководство по использованию → <maptiles>`"
+
+msgid "Assemble tiles directly from one flat folder."
+msgstr "Собрать тайлы напрямую из одной папки."
+
+msgid ""
+"``OUTPUT`` must be an image file ending in ``.jpg``, ``.jpeg``, or ``.png``."
+msgstr ""
+"``OUTPUT`` должен быть файлом изображения с расширением ``.jpg``, ``.jpeg`` "
+"или ``.png``."
+
+msgid "Assemble a named map from game asset layers."
+msgstr "Собрать указанную карту из слоёв игровых ассетов."
+
+msgid ""
+"``--region`` optionally selects localization region. Otherwise system "
+"language is preferred."
+msgstr ""
+"Параметр ``--region`` позволяет выбрать регион локализации. Если он не "
+"указан, используется язык системы."
+
+msgid "JPEG quality from ``0`` through ``100``."
+msgstr "Качество JPEG от ``0`` до ``100``."
+
+msgid "Default: ``92``."
+msgstr "По умолчанию: ``92``."
+
+msgid "PNG compression level from ``0`` through ``9``."
+msgstr "Уровень сжатия PNG от ``0`` до ``9``."
+
+msgid "Default: ``6``."
+msgstr "По умолчанию: ``6``."
+
+msgid "Output resolution from ``1`` through ``100`` percent."
+msgstr "Разрешение выходного изображения от ``1`` до ``100`` процентов."
+
+msgid "Default: ``100``."
+msgstr "По умолчанию: ``100``."
+
+msgid "Merges ``.mdat`` region caches into ``.mca`` region files."
+msgstr "Объединяет кэши регионов ``.mdat`` в файлы регионов ``.mca``."
+
+msgid ""
+"Run with explicit command or use a path containing ``map_cache`` to auto-"
+"detect."
+msgstr ""
+"Запустите с явной командой или используйте путь, содержащий ``map_cache``."
+
+msgid ":doc:`Usage guide → <mapcache>`"
+msgstr ":doc:`Руководство по использованию → <mapcache>`"
+
+msgid "Directory containing ``.mdat`` files."
+msgstr "Папка, содержащая файлы ``.mdat``."
+
+msgid ""
+"Output directory for ``.mca`` files. If not specified, creates a folder "
+"alongside ``SOURCE`` with ``_mca`` suffix."
+msgstr ""
+"Папка для выходных файлов ``.mca``. Если не указана, создается папка рядом с"
+" ``SOURCE`` с суффиксом ``_mca``."
+
+msgid "Export biome data. Enabled by default. Use ``--no-biomes`` to omit it."
+msgstr ""
+"Экспортировать данные биомов. Включено по умолчанию. Используйте ``--no-"
+"biomes``, чтобы отключить экспорт."
+
+msgid ""
+"Keep the first original ``.mca`` region as ``.mca.bck`` before replacement. "
+"Enabled by default. Existing backups are kept unchanged."
+msgstr ""
+"Сохраняет исходный регион ``.mca`` как ``.mca.bck`` перед первой заменой. "
+"Включено по умолчанию. Существующие бэкапы не изменяются."
+
+msgid "Show the result of every processed region."
+msgstr "Показать результат обработки каждого региона."

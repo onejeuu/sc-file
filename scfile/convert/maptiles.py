@@ -36,24 +36,39 @@ class AssembleResult(NamedTuple):
 
 def scan(
     source: types.SourceLike,
+    cancelled: CancelCheck = None,
 ) -> Tiles:
     """Find usable map tiles directly inside a folder."""
 
     suffix = formats.OlDecoder.suffix()
-    paths = filter(lambda path: path.is_file() and path.suffix.lower() == suffix, Path(source).iterdir())
-    paths = filter(lambda path: path.stat().st_size >= MIN_TILE_SIZE, paths)
-    tiles = filter(None, map(_tile, paths))
-    return dict(sorted(tiles))
+    if cancelled and cancelled():
+        raise exceptions.MergeInterrupted()
+
+    tiles: Tiles = {}
+    for path in Path(source).iterdir():
+        if cancelled and cancelled():
+            raise exceptions.MergeInterrupted()
+
+        if not path.is_file() or path.suffix.lower() != suffix or path.stat().st_size < MIN_TILE_SIZE:
+            continue
+
+        if tile := _tile(path):
+            tiles[tile[0]] = tile[1]
+
+    return dict(sorted(tiles.items()))
 
 
 def collect(
     sources: Iterable[types.SourceLike],
+    cancelled: CancelCheck = None,
 ) -> Tiles:
     """Collect map tiles from ordered source folders."""
 
     tiles: Tiles = {}
     for source in sources:
-        tiles.update(scan(source))
+        if cancelled and cancelled():
+            raise exceptions.MergeInterrupted()
+        tiles.update(scan(source, cancelled))
     return dict(sorted(tiles.items()))
 
 
@@ -74,6 +89,15 @@ def measure(
     return bounds.size(_tile_size(tiles, options, cancelled, resources))
 
 
+def scale_size(size: Size, scale: int) -> Size:
+    """Scale a tile size by an integer percentage."""
+
+    return Size(
+        max(1, (size.width * scale + 50) // 100),
+        max(1, (size.height * scale + 50) // 100),
+    )
+
+
 def assemble(
     source: types.SourceLike,
     output: types.SourceLike,
@@ -83,11 +107,12 @@ def assemble(
     progress: Progress = None,
     encoding: Callable[[], None] | None = None,
     resources: Resources | None = None,
+    scale: int = 100,
 ) -> AssembleResult:
     """Assemble map tiles from one folder into an image."""
 
     output_path = Path(output)
-    tiles = scan(source)
+    tiles = scan(source, cancelled)
     if not tiles:
         raise exceptions.ConversionError("No map tiles found.", location=str(source))
 
@@ -100,6 +125,7 @@ def assemble(
         progress,
         encoding,
         resources,
+        scale=scale,
     )
 
 
@@ -112,6 +138,7 @@ def render(
     progress: Progress = None,
     encoding: Callable[[], None] | None = None,
     resources: Resources | None = None,
+    scale: int = 100,
 ) -> AssembleResult:
     """Assemble normalized map tiles into an image."""
 
@@ -119,6 +146,9 @@ def render(
     options = options if options is not None else Options()
     resources = resources if resources is not None else Resources()
     save = DEFAULT_SAVE if save is None else save
+
+    if not 1 <= scale <= 100:
+        raise exceptions.ConversionError("Scale must be between 1 and 100.")
 
     if not tiles:
         raise exceptions.ConversionError("No map tiles found.")
@@ -133,7 +163,7 @@ def render(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     decoder_options = replace(options, ol_max_mipmaps=1)
     bounds = Bounds.parse(tiles)
-    tile_size = _tile_size(tiles, options, cancelled, resources)
+    tile_size = scale_size(_tile_size(tiles, options, cancelled, resources), scale)
     canvas_size = bounds.size(tile_size)
     canvas = Image.new("RGB", canvas_size)
 
@@ -226,4 +256,3 @@ def _paste(
 
     with image.resize(tile_size, Image.Resampling.LANCZOS) as resized:
         canvas.paste(resized, bounds.offset(key, tile_size))
-

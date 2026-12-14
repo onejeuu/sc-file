@@ -15,9 +15,10 @@ from . import paths
 from .regions import CancelCheck, Region
 
 
-PREFIX = "reg."
-MCA_PREFIX = "r."
-MCA_SUFFIX = ".mca"
+MDAT_PREFIX = PREFIX = formats.MdatDecoder.prefix
+MCA_PREFIX = formats.McaEncoder.prefix
+MCA_SUFFIX = formats.McaEncoder.suffix()
+
 BACKUP_SUFFIX = ".bck"
 
 type Regions = dict[Region, list[Path]]
@@ -40,6 +41,8 @@ def scan(
     """Find valid map cache files."""
 
     decoder = formats.MdatDecoder
+    suffix = decoder.suffix().lower()
+
     files: list[Path] = []
     errors: list[OSError] = []
 
@@ -52,7 +55,7 @@ def scan(
                 break
 
             path = Path(root, name)
-            if path.suffix != decoder.suffix() or BACKUP_SUFFIX in path.suffixes:
+            if path.suffix.lower() != suffix or BACKUP_SUFFIX in path.suffixes:
                 continue
 
             try:
@@ -71,9 +74,10 @@ def group(
     """Group map cache paths by region coordinates."""
 
     grouped: Regions = defaultdict(list)
+    prefix = formats.MdatDecoder.prefix
 
     for path in paths:
-        if key := Region.parse(path.stem.removeprefix(PREFIX)):
+        if key := Region.parse(path.stem.removeprefix(prefix)):
             grouped[key].append(path)
 
     return dict(grouped)
@@ -125,16 +129,15 @@ def merge(
                 seen.add(chunk.index)
 
     region.x, region.z = key
-    filename = f"{MCA_PREFIX}{region.x}.{region.z}{MCA_SUFFIX}"
+    filename = f"{encoder.prefix}{region.x}.{region.z}{encoder.suffix()}"
     target = output / filename
 
     with paths.stage(target) as temporary:
-        with encoder(region, options, resources=resources) as mca:
+        with encoder(region, options, output=temporary, resources=resources) as mca:
             mca.encode()
-            mca.save(temporary, close=False)
 
         if options.mca_backup and target.exists():
-            backup_path = target.with_suffix(f"{MCA_SUFFIX}{BACKUP_SUFFIX}")
+            backup_path = target.with_suffix(f"{encoder.suffix()}{BACKUP_SUFFIX}")
             if not backup_path.exists():
                 target.rename(backup_path)
 

@@ -72,7 +72,7 @@ def version(
     support.add_column(style="bold")
     support.add_column(style="cyan")
     support.add_row("Formats", "  ".join(sorted(formats)))
-    support.add_row("NBT", "  ".join(sorted(nbt)))
+    support.add_row("NBT", "  ".join(sorted({"sd*" if name.startswith("sd") else name for name in nbt})))
 
     CONSOLE.print(title)
     CONSOLE.print()

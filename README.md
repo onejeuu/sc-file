@@ -17,6 +17,7 @@
 
 <!-- Documentation -->
 
+[devdocs]: docs/README.md
 [docs-usage]: https://sc-file.readthedocs.io/en/latest/usage
 [docs-library]: https://sc-file.readthedocs.io/en/latest/api
 [docs-faq]: https://sc-file.readthedocs.io/en/latest/faq.html
@@ -44,16 +45,16 @@
 
 ## ✨ Supported Formats
 
-| Type             | Game formats                                    | →   | Standard formats         |
-| ---------------- | ----------------------------------------------- | --- | ------------------------ |
-| 🧊 **Model**     | `.mcsb`, `.efkmodel`                            | →   | `.obj` / `.glb` / `.fbx` |
-| 🌀 **Animation** | `.mcvd` + `.mcsb`,<br/>`.mcal` + `.mcsb`        | →   | `.glb`                   |
-| 🧱 **Texture**   | `.ol`                                           | →   | `.dds`                   |
-| 🗺️ **Tiles**     | `pda/*.ol`                                      | →   | `.jpeg` / `.png`         |
-| 🖼️ **Image**     | `.mic`                                          | →   | `.png`                   |
-| 🗃️ **Archive**   | `.texarr`                                       | →   | `.zip`                   |
-| ⛰️ **Region**    | `.mdat`                                         | →   | `.mca`                   |
-| 📄 **Document**  | `itemnames.dat`, `common`,<br/>`prefs`, `sd0-4` | →   | `.json`                  |
+| Type                | Game formats                                  | →   | Standard formats         |
+| ------------------- | --------------------------------------------- | --- | ------------------------ |
+| 🧊 **Model**        | `.mcsb`, `.efkmodel`                          | →   | `.obj` / `.glb` / `.fbx` |
+| 🌀 **Animation**    | `.mcvd` + `.mcsb`,<br/>`.mcal` + `.mcsb`      | →   | `.glb`                   |
+| 🧱 **Texture**      | `.ol`                                         | →   | `.dds`                   |
+| 🖼️ **Image**        | `.mic`                                        | →   | `.png`                   |
+| ⛰️ **Map Region**   | `.mdat`                                       | →   | `.mca`                   |
+| 🗺️ **Map Tiles**    | `pda/*.ol`                                    | →   | `.jpeg` / `.png`         |
+| 🗃️ **TextureArray** | `.texarr`                                     | →   | `.zip`                   |
+| 📄 **NBT**          | `itemnames.dat`, `common`,<br/>`prefs`, `sd*` | →   | `.json`                  |
 
 > [Details about formats →][docs-formats]
 
@@ -134,6 +135,7 @@ print([bone.name for bone in model.scene.skeleton.bones])
 ## 🔗 Links
 
 - `📚` **Documentation:** [sc-file.readthedocs.io][docs]
+- `📖` **Project documentation:** [Project Navigation][devdocs]
 - `❓` **Questions?** Check [FAQ][docs-faq] or [contact me][contact]
 - `🐛` **Found a bug?** [Open an issue][issues]
 - `💻` **Download executable:** [Latest release][releases]

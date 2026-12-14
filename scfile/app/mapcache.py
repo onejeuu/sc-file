@@ -35,7 +35,7 @@ def _load_block_mapping(spec: str) -> BlockMapping:
         source = str(path)
         try:
             text = path.read_text(encoding="utf-8-sig")
-        except OSError as error:
+        except (OSError, UnicodeDecodeError) as error:
             raise BlockMappingError(f"Cannot read block mapping '{source}': {error}.") from error
 
     try:

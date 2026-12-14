@@ -46,3 +46,19 @@ def test_unique(tmp_path: Path) -> None:
     (tmp_path / "output (1).png").write_bytes(b"")
 
     assert paths.unique(path) == tmp_path / "output (2).png"
+
+
+def test_stage_collision_and_cleanup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    output = tmp_path / "output.png"
+    collision = tmp_path / f".{output.name}.{'00' * 6}.tmp"
+    collision.write_bytes(b"existing")
+    names = iter((bytes(6), bytes([1]) * 6))
+    monkeypatch.setattr(paths.os, "urandom", lambda _: next(names))
+
+    with pytest.raises(ValueError), paths.stage(output) as temporary:
+        temporary.write_bytes(b"unfinished")
+        raise ValueError
+
+    assert collision.read_bytes() == b"existing"
+    assert not temporary.exists()
+    assert not output.exists()

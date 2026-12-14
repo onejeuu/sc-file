@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from scfile.app.cli import routing
 from scfile.app import cli
+from scfile.app.cli import routing
 from scfile.app.enums import AnimateCommand
 
 
@@ -12,7 +12,6 @@ from scfile.app.enums import AnimateCommand
     [
         (["convert", "model.mcsb"], "convert"),
         (["--help"], "--help"),
-        (["world/map_cache"], "mapcache"),
         (["model.mcsb"], "convert"),
         (["library.mcal", "model.mcsb"], "animate"),
         (["wpn_reload.mcvd", "weapon.mcsb"], "animate"),
@@ -21,6 +20,12 @@ from scfile.app.enums import AnimateCommand
 )
 def test_resolve(args: list[str], command: str) -> None:
     assert routing.resolve(args)[0] == command
+
+
+def test_resolve_mapcache(tmp_path: Path) -> None:
+    source = tmp_path / "world" / "map_cache"
+    source.mkdir(parents=True)
+    assert routing.resolve([str(source)])[0] == "mapcache"
 
 
 def test_animation() -> None:

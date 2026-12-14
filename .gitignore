@@ -25,12 +25,11 @@ env/
 htmlcov/
 
 # Documentation (Sphinx)
-docs/_build/
+_build/
 
 # Compiled translations
 *.mo
 *.pot
-docs/locale/pot
 
 # Local tools
 /tools/configs/*/config.toml

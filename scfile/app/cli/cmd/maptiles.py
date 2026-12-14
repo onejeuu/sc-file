@@ -20,6 +20,13 @@ from scfile.options import Options
 @click.option("--region", metavar="REGION", help="Game region for localized map assets.")
 @click.option("--jpeg-quality", type=click.IntRange(0, 100), help="JPEG quality.")
 @click.option("--png-compression", type=click.IntRange(0, 9), help="PNG compression level.")
+@click.option(
+    "--scale",
+    type=click.IntRange(1, 100),
+    default=100,
+    show_default=True,
+    help="Output image scale in percent.",
+)
 def maptiles(
     source: Path,
     target: str,
@@ -27,10 +34,11 @@ def maptiles(
     region: str | None,
     jpeg_quality: int | None,
     png_compression: int | None,
+    scale: int,
 ) -> None:
     """Assemble 2D map tiles."""
 
-    task = _task(source, target, output, region, jpeg_quality, png_compression)
+    task = _task(source, target, output, region, jpeg_quality, png_compression, scale)
 
     feedback = TaskFeedback()
     summary = execute(task, feedback)
@@ -47,6 +55,7 @@ def _task(
     region: str | None,
     jpeg_quality: int | None,
     png_compression: int | None,
+    scale: int,
 ) -> MapTilesTask:
     if output is None:
         output = Path(target).expanduser().resolve()
@@ -57,7 +66,7 @@ def _task(
         tiles = _game(source, target, region)
 
     save = _save(output, jpeg_quality, png_compression)
-    return MapTilesTask(tiles, output, Options(), save)
+    return MapTilesTask(tiles, output, Options(), save, scale)
 
 
 def _flat(source: Path, region: str | None) -> maps.Tiles:

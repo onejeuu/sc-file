@@ -1,0 +1,405 @@
+#
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "📚 Formats"
+msgstr "📚 Форматы"
+
+msgid ""
+"Format specifications are based on **reverse-engineering** and may contain "
+"inaccuracies."
+msgstr ""
+"Описания форматов основаны на реверс-инжиниринге и могут содержать "
+"неточности."
+
+msgid ""
+"Binary templates for `010 Editor`_ are available in the `templates`_ "
+"directory."
+msgstr "Бинарные шаблоны для `010 Editor`_ находятся в каталоге `templates`_."
+
+msgid "Template"
+msgstr "Шаблон"
+
+msgid "Templates"
+msgstr "Шаблоны"
+
+msgid "Engine"
+msgstr "Движок"
+
+msgid "Purpose"
+msgstr "Назначение"
+
+msgid "Contents"
+msgstr "Содержимое"
+
+msgid "Support"
+msgstr "Поддержка"
+
+msgid "Export"
+msgstr "Экспорт"
+
+msgid "Note"
+msgstr "Примечание"
+
+msgid "Format"
+msgstr "Формат"
+
+msgid "Suffix"
+msgstr "Суффикс"
+
+msgid "Name"
+msgstr "Название"
+
+msgid "Filename"
+msgstr "Файл"
+
+msgid "Input"
+msgstr "На вход"
+
+msgid "Output"
+msgstr "Результат"
+
+msgid "Map"
+msgstr "Карта"
+
+msgid "Type"
+msgstr "Тип"
+
+msgid "Compression"
+msgstr "Сжатие"
+
+msgid "🧊 Model Formats"
+msgstr "🧊 Модели"
+
+msgid "Model scene."
+msgstr "Сцена модели."
+
+msgid "Geometry, Skeleton, Animation clips, Blend shapes."
+msgstr "Геометрия, скелет, клипы анимации и морфы."
+
+msgid ""
+"Versions ``7.0``, ``8.0``, ``9.0``, ``10.0``, ``11.0``, ``12.0``, ``15.0``."
+msgstr ""
+"Версии ``7.0``, ``8.0``, ``9.0``, ``10.0``, ``11.0``, ``12.0``, ``15.0``."
+
+msgid "Same as `.mcsa <mcsa_>`_. Has rsa signature before content."
+msgstr ""
+"Та же структура, что у `.mcsa <mcsa_>`_. Перед данными расположена RSA-"
+"подпись."
+
+msgid "Colliders and physics."
+msgstr "Коллайдеры и физика."
+
+msgid ":ref:`Animation sets <mcvd-animation>` use the same suffix."
+msgstr ":ref:`Наборы анимаций <mcvd-animation>` используют тот же суффикс."
+
+msgid "Animated particle model."
+msgstr "Модель для анимированных эффектов."
+
+msgid "Frame based geometry."
+msgstr "Геометрия, заданная для отдельных кадров."
+
+msgid "Versions ``5``, ``6``."
+msgstr "Версии ``5``, ``6``."
+
+msgid "``✅ Supported``"
+msgstr "``✅ Поддерживается``"
+
+msgid "``❌ Not supported by scfile``"
+msgstr "``❌ Не поддерживается scfile``"
+
+msgid "``➖ Not supported by format``"
+msgstr "``➖ Не поддерживается форматом``"
+
+msgid "🌀 Animation Formats"
+msgstr "🌀 Анимации"
+
+msgid "Standalone animation."
+msgstr "Отдельная анимация."
+
+msgid "Skeletal and facial animation clips."
+msgstr "Клипы скелетной анимации и мимики."
+
+msgid "Usually located in ``assets/highpoly``."
+msgstr "Обычно находятся в ``assets/highpoly``."
+
+msgid "Shared animation by models with matching skeletons."
+msgstr "Анимации, общие для моделей с одинаковым скелетом."
+
+msgid "Skeletal animation clips."
+msgstr "Клипы скелетной анимации."
+
+msgid ""
+"Animation data and one or more compatible :ref:`.mcsb <mcsb>` model scenes."
+msgstr ""
+"Данные анимации и одна или несколько совместимых сцен моделей :ref:`.mcsb "
+"<mcsb>`."
+
+msgid "File :ref:`.glb <model-export>` with the assembled scene."
+msgstr "Собранная сцена в файле :ref:`.glb <model-export>`."
+
+msgid "Relation pairs can be found in `Audit Mappings`_."
+msgstr "Пары соответствий см. в `Audit Mappings`_."
+
+msgid "🧱 Texture Formats"
+msgstr "🧱 Текстуры"
+
+msgid "`Mipmapped <MipMap_>`_ texel data."
+msgstr "Данные текстур с `mipmap уровнями <MipMap_>`_."
+
+msgid "2D textures or `cubemaps <CubeMap_>`_. Mipmaps compressed with `lz4`_."
+msgstr ""
+"2D-текстуры или `кубические карты <CubeMap_>`_. Mip-уровни сжаты с помощью "
+"`lz4`_."
+
+msgid "Suffix Conventions"
+msgstr "Суффиксы текстур"
+
+msgid "Raw surface color"
+msgstr "Основной цвет поверхности"
+
+msgid "Intensity of highlights"
+msgstr "Интенсивность бликов"
+
+msgid "Simulates bumps and dents"
+msgstr "Передаёт рельеф поверхности"
+
+msgid "Creates independent glow"
+msgstr "Добавляет собственное свечение"
+
+msgid "FourCC Formats"
+msgstr "Форматы FourCC"
+
+msgid "Encoded"
+msgstr "Код в файле"
+
+msgid "Game Format"
+msgstr "Формат игры"
+
+msgid "DDS Format"
+msgstr "Формат DDS"
+
+msgid "Texture integrity verification."
+msgstr "Проверка целостности текстур."
+
+msgid "Texture paths, headers and mipmap images hashes."
+msgstr "Пути к текстурам, заголовки и хеши изображений mip-уровней."
+
+msgid "🖼️ Image Formats"
+msgstr "🖼️ Изображения"
+
+msgid "GUI and composed images."
+msgstr "Изображения интерфейса и составные изображения."
+
+msgid "``PNG`` image data with an ``‰MIC`` signature."
+msgstr "Данные изображения ``PNG`` с сигнатурой ``‰MIC``."
+
+msgid "🗃️ TextureArray"
+msgstr "🗃️ Массив текстур"
+
+msgid "Container for ``.dds`` blocks textures."
+msgstr "Контейнер текстур блоков в формате ``.dds``."
+
+msgid "🗺 Map Tiles"
+msgstr "🗺️ Тайлы карты"
+
+msgid "2D map tiles."
+msgstr "Двумерные тайлы карты."
+
+msgid "Assembled ``.jpg`` or ``.png`` image."
+msgstr "Собранное изображение ``.jpg`` или ``.png``."
+
+msgid ":doc:`Usage guide → <usage/maptiles>`"
+msgstr ":doc:`Руководство → <usage/maptiles>`"
+
+msgid "⛰️ Map Region"
+msgstr "⛰️ Регионы карты"
+
+msgid "Region container for 32×32 terrain chunks."
+msgstr "Контейнер региона для 32×32 чанков ландшафта."
+
+msgid ""
+"Metadata table, Chunk payload and Objects payload. Payloads are `zstd`_ "
+"compressed."
+msgstr ""
+"Таблица метаданных, данные чанков и данные объектов. Данные чанков и "
+"объектов сжаты с помощью `zstd`_."
+
+msgid ":doc:`Usage guide → <usage/mapcache>`"
+msgstr ":doc:`Руководство по использованию → <usage/mapcache>`"
+
+msgid "📄 NBT Files"
+msgstr "📄 NBT"
+
+msgid "None, gzip_, zstd_."
+msgstr "Без сжатия, gzip_ или zstd_."
+
+msgid "Path"
+msgstr "Путь"
+
+msgid "Keys (examples)"
+msgstr "Ключи (примеры)"
+
+msgid "Quest item descriptions"
+msgstr "Описания некоторых квестовых предметов"
+
+msgid "UI read state cache"
+msgstr "Кэш статуса прочтения в интерфейсе"
+
+msgid "General settings and UI states"
+msgstr "Общие настройки и состояние интерфейса"
+
+msgid "Incoming friend requests"
+msgstr "Входящие заявки в друзья"
+
+msgid "Recent interactions (last 200 players)"
+msgstr "Последние взаимодействия (последние 200 игроков)"
+
+msgid "Notifications history (last 100 popups)"
+msgstr "История уведомлений (последние 100 всплывающих окон)"
+
+msgid "Donate shop view history"
+msgstr "История просмотренных предложений магазина доната"
+
+msgid "Profile customization UI state"
+msgstr "Состояние интерфейса настройки профиля"
+
+msgid "📝 Text Formats"
+msgstr "📝 Текстовые форматы"
+
+msgid "Localization strings"
+msgstr "Строки локализации"
+
+msgid "Configurations"
+msgstr "Файлы конфигурации"
+
+msgid "Formatted text"
+msgstr "Форматированный текст"
+
+msgid "Subtitles"
+msgstr "Субтитры"
+
+msgid "Mob configuration"
+msgstr "Конфигурация мобов"
+
+msgid "🛠️ Config Files"
+msgstr "🛠️ Конфиги"
+
+msgid "Selected display ID"
+msgstr "ID выбранного монитора"
+
+msgid "Keyboard control mappings"
+msgstr "Назначения клавиш управления"
+
+msgid "Game settings (graphics, audio, gameplay)"
+msgstr "Настройки игры (графика, звук, игровой процесс)"
+
+msgid "Quest visibility toggles"
+msgstr "Настройки отображения заданий"
+
+msgid "Custom map markers"
+msgstr "Пользовательские метки карты"
+
+msgid "🕹️ Launcher Formats"
+msgstr "🕹️ Лаунчер"
+
+msgid "Launcher file integrity verification."
+msgstr "Проверка целостности файлов лаунчера."
+
+msgid "Game asset paths and SHA-1 hashes."
+msgstr "Пути к игровым ресурсам и их хеши SHA-1."
+
+msgid "Game content delivery."
+msgstr "Загрузка игрового контента."
+
+msgid "Modified ``.torrent`` (`Torrent File`_)."
+msgstr "Модифицированный файл ``.torrent`` (`Torrent File`_)."
+
+msgid "🔒 Encrypted Formats"
+msgstr "🔒 Зашифрованные"
+
+msgid "Uses AES_. Decryption requires a key recovered from the game client."
+msgstr ""
+"Используется AES_. Для расшифровки нужен ключ, извлечённый из клиента игры."
+
+msgid "Manifest of ``.xeon`` bundles."
+msgstr "Манифест пакетов ``.xeon``."
+
+msgid "Relative paths to asset bundles."
+msgstr "Относительные пути к пакетам ресурсов."
+
+msgid "Bundle with sensitive client data."
+msgstr "Пакет с конфиденциальными данными клиента."
+
+msgid "Copy of the assets folder structure."
+msgstr "Копия структуры каталога ресурсов."
+
+msgid "Settlement progression screens."
+msgstr "Экраны развития поселения."
+
+msgid "World slice chunks."
+msgstr "Чанки среза мира."
+
+msgid "Protection of high resolution texture array."
+msgstr "Защита массива текстур высокого разрешения."
+
+msgid ":ref:`.texarr <texarr>` data."
+msgstr "Данные :ref:`.texarr <texarr>`."
+
+msgid "Adaptive audio events."
+msgstr "События адаптивного звука."
+
+msgid "Primarily voice acting and OST."
+msgstr "В основном озвучка и оригинальный саундтрек."
+
+msgid "Recovery of obfuscated symbol names for debugging."
+msgstr "Восстановление обфусцированных имён символов для отладки."
+
+msgid "Symbol name mappings."
+msgstr "Сопоставления имён символов."
+
+msgid "File"
+msgstr "Файл"
+
+msgid "Local item display data."
+msgstr "Названия предметов для отображения в интерфейсе."
+
+msgid "UI preferences and view history."
+msgstr "Настройки интерфейса и история просмотров."
+
+msgid "Character-specific UI and presentation state."
+msgstr "Настройки интерфейса и отображения персонажа."
+
+msgid "Character-specific state data separated by feature domains."
+msgstr "Данные персонажа, сгруппированные по функциям."
+
+msgid "Recent player interactions"
+msgstr "Недавние взаимодействия с игроками"
+
+msgid "Notification history"
+msgstr "История уведомлений"
+
+msgid "Donate shop offer view history"
+msgstr "История просмотров предложений магазина"
+
+msgid "Profile customization catalog view state"
+msgstr "Состояние каталога персонализации профиля"
+
+msgid "Notes about players"
+msgstr "Заметки об игроках"
+
+msgid "Survey form state"
+msgstr "Состояние формы опроса"
+
+msgid "MDAT major versions ``v5``, ``v6``, ``v7``."
+msgstr "Основные версии MDAT: ``v5``, ``v6``, ``v7``."
+
+msgid ""
+"Minecraft Java Edition ``1.12.2`` or newer (Anvil_ ``1343``). Block and "
+"biome mappings are approximate."
+msgstr ""
+"Minecraft Java Edition ``1.12.2`` или новее (Anvil_ ``1343``). Сопоставление"
+" блоков и биомов приблизительное."

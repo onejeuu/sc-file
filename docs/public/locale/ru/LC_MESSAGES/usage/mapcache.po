@@ -1,0 +1,282 @@
+#
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "⛰️ Map cache"
+msgstr "⛰️ Кэш карты"
+
+msgid ""
+":ref:`mapcache <cli-mapcache>` merges ``.mdat`` cache files into Minecraft "
+"``.mca`` region files."
+msgstr ""
+":ref:`mapcache <cli-mapcache>` объединяет файлы кэша ``.mdat`` в файлы "
+"регионов Minecraft ``.mca``."
+
+msgid ""
+"Cache files are named ``reg.<x>.<z>.mdat`` and are stored under "
+"``stalcraft/map_cache/<version>``."
+msgstr ""
+"Файлы кэша называются ``reg.<x>.<z>.mdat`` и хранятся в "
+"``stalcraft/map_cache/<version>``."
+
+msgid "Output files are named ``r.<x>.<z>.mca``."
+msgstr "Выходные файлы называются ``r.<x>.<z>.mca``."
+
+msgid "Supported versions"
+msgstr "Поддерживаемые версии"
+
+msgid "``5``, ``6``, ``7``."
+msgstr "``5``, ``6``, ``7``."
+
+msgid "Format"
+msgstr "Формат"
+
+msgid "Minecraft Java ``1.12.2`` (Anvil ``1343``)."
+msgstr "Minecraft Java ``1.12.2`` (Anvil ``1343``)."
+
+msgid "Exported"
+msgstr "Экспортируется"
+
+msgid "Terrain block IDs, metadata, and optional biomes."
+msgstr "Блоки ландшафта, их метаданные и биомы (опционально)."
+
+msgid "NOT Exported"
+msgstr "НЕ экспортируется"
+
+msgid "Custom 3D models, entities, original block geometry, or game lighting."
+msgstr "3D модели, сущности, нестандартная геометрия и освещение."
+
+msgid "Block mappings"
+msgstr "Сопоставление блоков"
+
+msgid ""
+"Block mappings define how Stalcraft block IDs are represented in Minecraft."
+msgstr ""
+"Сопоставления блоков определяют, как блоки Stalcraft представлены в "
+"Minecraft."
+
+msgid ""
+"Stalcraft contains custom shapes, ProBuilder geometry, and materials without"
+" Minecraft equivalents. Recognizable shapes such as fences and ladders are "
+"matched where possible. Other blocks are represented by blocks with a "
+"similar material appearance. This avoids dependencies on specific mod "
+"loaders and mod sets."
+msgstr ""
+"В Stalcraft есть кастомные формы, геометрия ProBuilder и материалы, которым "
+"нет аналогов в Minecraft. Узнаваемые формы, например заборы и лестницы, по "
+"возможности заменяются подходящими блоками. Остальные блоки получают похожий"
+" внешний вид по основному материалу. Это позволяет избежать зависимости от "
+"конкретных загрузчиков и наборов модов."
+
+msgid "Builtin mappings"
+msgstr "Встроенные сопоставления"
+
+msgid "``vanilla`` (default)"
+msgstr "``vanilla`` (по умолчанию)"
+
+msgid "Maps blocks to visually or semantically similar Minecraft blocks."
+msgstr "Использует блоки Minecraft со схожим внешним видом или назначением."
+
+msgid "``resourcepack``"
+msgstr "``resourcepack``"
+
+msgid "Uses blocks from `MapCache ResourcePack`_."
+msgstr "Использует блоки из `MapCache ResourcePack`_."
+
+msgid "``identity``"
+msgstr "``identity``"
+
+msgid ""
+"Preserves original block IDs. Useful for debugging and custom mappings."
+msgstr ""
+"Сохраняет исходные айди блоков. Полезно для отладки и кастомных "
+"сопоставлений."
+
+msgid ""
+"Builtin mappings can be viewed in the `Block Mappings`_ source directory. "
+"Unmapped IDs are exported as air (``0``)."
+msgstr ""
+"Встроенные сопоставления находятся в каталоге исходников `Block Mappings`_. "
+"Несопоставленные идентификаторы превращаются в воздух (``0``)."
+
+msgid "Custom mappings"
+msgstr "Пользовательские сопоставления"
+
+msgid "Custom mappings let you define your own block replacements in JSON."
+msgstr ""
+"Пользовательские сопоставления позволяют задать свои замены блоков в формате"
+" JSON."
+
+msgid "custom.json"
+msgstr "custom.json"
+
+msgid "``\"35\": \"35\"``"
+msgstr "``\"35\": \"35\"``"
+
+msgid "Uses Minecraft block ``35`` and keeps original metadata."
+msgstr "Использует блок Minecraft ``35`` и сохраняет его исходные метаданные."
+
+msgid "``\"3500\": \"1:5\"``"
+msgstr "``\"3500\": \"1:5\"``"
+
+msgid "Uses Minecraft block ``1`` with metadata ``5``."
+msgstr "Использует блок Minecraft ``1`` с метаданными ``5``."
+
+msgid "``\"2403\": \"85:0!\"``"
+msgstr "``\"2403\": \"85:0!\"``"
+
+msgid "Uses Minecraft block ``85`` with metadata ``0``."
+msgstr "Использует блок Minecraft ``85`` с метаданными ``0``."
+
+msgid "Symbol ``!`` prevents non air tile material overrides."
+msgstr ""
+"Символ ``!`` запрещает заменять блок материалами тайлов, если они не "
+"соответствуют воздуху."
+
+msgid "``\"1529\": \"0\"``"
+msgstr "``\"1529\": \"0\"``"
+
+msgid "Replaces block with air."
+msgstr "Заменяет блок воздухом."
+
+msgid ""
+"Source and target IDs can range from ``0`` to ``4095``. Target metadata "
+"ranges from ``0`` to ``15``. Mapping keys are only block IDs without "
+"metadata."
+msgstr ""
+"Исходные и целевые идентификаторы могут быть от ``0`` до ``4095``. Целевые "
+"метаданные от ``0`` до ``15``. Ключи сопоставления содержат только "
+"идентификаторы блоков без метаданных."
+
+msgid "Mapping Editor"
+msgstr "Редактор сопоставлений"
+
+msgid ""
+"Custom mappings can also be created and edited visually using Mapping "
+"Editor."
+msgstr ""
+"Пользовательские сопоставления также можно создавать и визуально "
+"редактировать с помощью редактора сопоставлений."
+
+msgid ""
+"Download source repository, install `astral-sh/uv <UV_>`_, and configure "
+"required paths in the config file or command line options."
+msgstr ""
+"Скачайте репозиторий с исходным кодом, установите `astral-sh/uv <UV_>`_ и "
+"укажите необходимые пути в файле конфигурации или параметрах командной "
+"строки."
+
+msgid ""
+"`Development tools → <https://github.com/onejeuu/sc-"
+"file/tree/master/tools#mappings>`_"
+msgstr ""
+"`Инструменты разработки → <https://github.com/onejeuu/sc-"
+"file/tree/master/tools#mappings>`_"
+
+msgid "Mapping layers"
+msgstr "Слои сопоставлений"
+
+msgid ""
+"Each ``--blocks`` adds a mapping layer. It accepts a builtin mapping, a JSON"
+" file, or inline string. Multiple layers can be combined, including several "
+"JSON files."
+msgstr ""
+"Каждый параметр ``--blocks`` добавляет слой сопоставления. В нём можно "
+"указать встроенное сопоставление, JSON-файл или JSON-строку. Слои можно "
+"комбинировать, в том числе подключать несколько JSON-файлов."
+
+msgid ":ref:`Full command options → <cli-mapcache>`"
+msgstr ":ref:`Все параметры команды → <cli-mapcache>`"
+
+msgid "Tile materials"
+msgstr "Материалы тайлов"
+
+msgid ""
+"ProBuilder material IDs are stored separately from block IDs. Tile material "
+"IDs use the same mappings and can override block mappings."
+msgstr ""
+"Идентификаторы материалов ProBuilder хранятся отдельно от идентификаторов "
+"блоков. Идентификаторы материалов тайлов используют те же сопоставления и "
+"могут переопределять сопоставление блоков."
+
+msgid "Enabled by default. Use ``--no-tiles`` to disable."
+msgstr ""
+"Материалы включены по умолчанию. Используйте ``--no-tiles``, чтобы отключить"
+" их."
+
+msgid "Prepare Minecraft world"
+msgstr "Подготовка мира Minecraft"
+
+msgid "Create a new Minecraft world."
+msgstr "Создайте новый мир Minecraft."
+
+msgid "Superflat world without structures and ``Void`` preset is recommended."
+msgstr "Рекомендуется плоский мир без структур и пресетом ``Void``."
+
+msgid "Region directory"
+msgstr "Папка регионов"
+
+msgid "Existing ``.mca`` files can be cleared before export."
+msgstr "Перед экспортом существующие файлы ``.mca`` можно удалить."
+
+msgid "Existing region files are backed up as ``.mca.bck`` by default."
+msgstr ""
+"По умолчанию создаются резервные копии существующих файлов регионов в виде "
+"``.mca.bck``."
+
+msgid "Use ``--no-backup`` to disable."
+msgstr "Для отключения используйте ``--no-backup``."
+
+msgid "Convert cache files"
+msgstr "Конвертация файлов кэша"
+
+msgid "Always leave the world before replacing its regions."
+msgstr "Перед заменой регионов всегда выходите из мира."
+
+msgid "Find exported regions"
+msgstr "Поиск экспортированных регионов"
+
+msgid ""
+"One ``r.<x>.<z>.mca`` file covers ``32 × 32`` chunks, or ``512 × 512`` "
+"blocks."
+msgstr ""
+"Один файл ``r.<x>.<z>.mca`` содержит ``32 × 32`` чанка, то есть ``512 × "
+"512`` блоков."
+
+msgid "For example, ``r.4.2.mca`` coordinates"
+msgstr "Например, координаты для ``r.4.2.mca``"
+
+msgid "Use the `Coordinate Calculator`_ if necessary."
+msgstr "При необходимости используйте `Coordinate Calculator`_."
+
+msgid "Minecraft setup"
+msgstr "Настройка Minecraft"
+
+msgid "Resourcepack"
+msgstr "Ресурспак"
+
+msgid "Select ``resourcepack`` mapping and download `MapCache ResourcePack`_."
+msgstr ""
+"Выберите сопоставление ``resourcepack`` и скачайте `MapCache ResourcePack`_."
+
+msgid ""
+"For other versions, convert the pack with `TexturePack Version Converter`_ "
+"or another tool."
+msgstr ""
+"Для других версий конвертируйте ресурспак с помощью `TexturePack Version "
+"Converter`_ или другой программы."
+
+msgid "Mods"
+msgstr "Моды"
+
+msgid ""
+"Use `Fabric`_ with `Fabric API`_, `Voxy`_ for distant rendering, and `C2ME`_"
+" for chunk loading optimisation. Optional performance mods include Sodium, "
+"Lithium, and others."
+msgstr ""
+"Используйте `Fabric`_ и `Fabric API`_, `Voxy`_ для отрисовки удалённых "
+"участков и `C2ME`_ для ускорения загрузки чанков. При желании добавьте "
+"Sodium, Lithium и другие моды для оптимизации."

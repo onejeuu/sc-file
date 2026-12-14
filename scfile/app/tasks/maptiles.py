@@ -66,6 +66,7 @@ class MapTilesTask(Task):
     output: Path
     options: Options
     save: maptiles.SaveOptions
+    scale: int = 100
 
     def run(self, context: TaskContext) -> Iterator[TaskEvent]:
         yield TaskStarted(self.kind, len(self.tiles) + 1, self.output)
@@ -76,6 +77,7 @@ class MapTilesTask(Task):
                 self.output,
                 options=self.options,
                 save=self.save,
+                scale=self.scale,
                 cancelled=context.cancelled.is_set,
                 progress=lambda path: context.advance(str(path), "Assembled"),
                 encoding=partial(context.status, "Encoding"),

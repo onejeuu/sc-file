@@ -22,6 +22,8 @@ SECTOR_SIZE = 4096
 class MdatDecoder(Decoder[RegionContent, MdatReader]):
     format = FileFormat.MDAT
     order = ByteOrder.BIG
+    prefix = "reg."
+
     io_factory = MdatReader
     content_type = RegionContent
 

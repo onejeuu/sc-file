@@ -1,10 +1,12 @@
 import struct
 import zlib
+from io import BytesIO
 from typing import override
 
 from scfile.content import RegionContent
 from scfile.core import Encoder
 from scfile.enums import ByteOrder, FileFormat
+from scfile.io.base import StructWriter
 
 from . import mappings, payload
 
@@ -16,6 +18,7 @@ COMPRESSION_LEVEL: int = 3
 class McaEncoder(Encoder[RegionContent]):
     format = FileFormat.MCA
     order = ByteOrder.BIG
+    prefix = "r."
 
     content_type = RegionContent
 
@@ -29,9 +32,16 @@ class McaEncoder(Encoder[RegionContent]):
     def _serialize(self):
         mapping, byte_mapping = self.resources[mappings.RESOURCE_KEY]
 
+        output = self.io
+        if "a" in getattr(output.stream, "mode", ""):
+            # Append mode ignores seeks when writing, so patch the header in memory.
+            output = StructWriter(BytesIO(), order=self.order)
+
         # Create region header
+        header_start = output.tell()
         location_table = bytearray(4096)
-        parts = [location_table, TIMESTAMPS]
+        output.write(bytes(location_table))
+        output.write(TIMESTAMPS)
 
         marker = b"\x02"
         marker_size = len(marker)
@@ -63,10 +73,10 @@ class McaEncoder(Encoder[RegionContent]):
             # Pad sector
             record_size = len(record)
             sector_count = (record_size + 4096 - 1) // 4096
-            parts.append(record)
+            output.write(record)
 
             padding = (sector_count * 4096) - record_size
-            parts.append(b"\x00" * padding)
+            output.write(b"\x00" * padding)
 
             # Update chunk location
             entry = (local_x + local_z * 32) * 4
@@ -75,4 +85,10 @@ class McaEncoder(Encoder[RegionContent]):
 
             current_sector += sector_count
 
-        self.io.write(b"".join(parts))
+        end = output.tell()
+        output.seek(header_start)
+        output.write(bytes(location_table))
+        output.seek(end)
+
+        if output is not self.io:
+            self.io.write(output.to_bytes())

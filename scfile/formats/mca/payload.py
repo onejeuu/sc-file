@@ -61,6 +61,10 @@ def _array(
     return header + struct.pack(">i", len(data)) + data
 
 
+BLOCK_LIGHT_ARRAY = _array(BLOCK_LIGHT, EMPTY_NIBBLES)
+SKY_LIGHT_ARRAY = _array(SKY_LIGHT, FULL_NIBBLES)
+
+
 def _write_nibbles(plane: np.ndarray, indices: np.ndarray, values: np.ndarray) -> None:
     low = (indices & 1) == 0
     if np.any(low):
@@ -309,9 +313,9 @@ def _section(
             Y_VALUES[section.y],
             _array(BLOCKS, blocks),
             _array(DATA, data),
-            _array(BLOCK_LIGHT, EMPTY_NIBBLES),
+            BLOCK_LIGHT_ARRAY,
             add,
-            _array(SKY_LIGHT, FULL_NIBBLES),
+            SKY_LIGHT_ARRAY,
             bytes((Tag.END,)),
         )
     )
@@ -386,7 +390,7 @@ def chunk(
     if byte_mapping is not None:
         for index in simple_indices:
             section = source.sections[index]
-            key = bytes(section.blocks) + bytes(section.metadata)
+            key = b"".join((section.blocks, section.metadata))
             value = section_cache.get(key) if section_cache is not None else None
             if value is None:
                 missing.append(index)

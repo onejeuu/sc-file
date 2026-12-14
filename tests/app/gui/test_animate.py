@@ -13,7 +13,7 @@ from scfile.app.gui.tasks import TaskManager
 @pytest.mark.parametrize("index", (0, 1, 2))
 def test_restore_output(qapp: QApplication, tmp_path: Path, index: int) -> None:
     tab = AnimateTab(TaskManager(), Settings(export_path=tmp_path / "export"))
-    tab.tabs.setCurrentIndex(index)
+    tab.modes.set_current_index(index)
     output = tab.output.input.line_edit
     QTest.keyClick(output, Qt.Key.Key_Backspace)
     assert not tab.output.value
@@ -103,14 +103,14 @@ def test_export(qapp: QApplication, tmp_path: Path) -> None:
     tab._sync()
     assert not tab.warnings.isHidden()
 
-    tab.tabs.setCurrentIndex(1)
+    tab.modes.set_current_index(2)
     assert not tab.output.value
 
     tab.form.source.value = str(body)
     tab._sync()
     assert Path(tab.output.value) == settings.export_path / "body.glb"
 
-    tab.tabs.setCurrentIndex(0)
+    tab.modes.set_current_index(0)
     assert Path(tab.output.value) == settings.export_path / "arms.glb"
 
     custom = tmp_path / "custom.glb"

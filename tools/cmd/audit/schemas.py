@@ -91,6 +91,12 @@ class Sign(NamedTuple):
     mipmaps: int
 
 
+class Pack(NamedTuple):
+    path: str
+    filesize: int
+    models: int
+
+
 class Arms(NamedTuple):
     animation: str
     model: str
@@ -126,4 +132,4 @@ class Body(NamedTuple):
     polygons: int
 
 
-type Record = Model | Mesh | Bone | Animation | Texture | Image | Lang | Hashmap | Sign | Arms | Face | Body
+type Record = Model | Mesh | Bone | Animation | Texture | Image | Lang | Hashmap | Sign | Pack | Arms | Face | Body

@@ -1,3 +1,5 @@
+import io
+import multiprocessing
 import sys
 from typing import Never
 
@@ -32,6 +34,8 @@ def run_gui() -> int:  # pragma: no cover
 
 def main() -> Never:
     try:
+        multiprocessing.freeze_support()
+
         args = sys.argv[1:]
         if not args:
             status = run_gui()

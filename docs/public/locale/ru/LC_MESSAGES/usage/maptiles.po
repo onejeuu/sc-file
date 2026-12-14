@@ -1,0 +1,111 @@
+#
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "🗺️ 2D Map"
+msgstr "🗺️ 2D карта"
+
+msgid ""
+":ref:`maptiles <cli-maptiles>` combines map tiles into a single image. Tiles"
+" are placed by the coordinates in their filenames, ``r.<x>.<z>.ol``."
+msgstr ""
+":ref:`maptiles <cli-maptiles>` собирает тайлы карты в одно изображение. "
+"Тайлы располагаются по координатам в именах файлов ``r.<x>.<z>.ol``."
+
+msgid "Sources"
+msgstr "Исходники"
+
+msgid "Game installation"
+msgstr "Папка игры"
+
+msgid ""
+"Use the game installation when you want a complete map. Map assets are "
+"stored under ``assets/pda/<map>`` and may also be present in ``_localized`` "
+"or ``patchassets`` folders."
+msgstr ""
+"Используйте папку игры, если нужна карта целиком. Ассеты карты находятся в "
+"``assets/pda/<map>`` и могут также быть в папках ``_localized`` или "
+"``patchassets``."
+
+msgid "By default ``--region`` uses system language."
+msgstr "Если ``--region`` не указан, используется язык системы."
+
+msgid ":ref:`Full command options → <cli-maptiles>`"
+msgstr ":ref:`Все параметры команды → <cli-maptiles>`"
+
+msgid "Folder of tiles"
+msgstr "Папка с тайлами"
+
+msgid "Use flat folder with all ``.ol`` tiles needed."
+msgstr "Укажите папку со всеми нужными тайлами ``.ol``."
+
+msgid "Tile folder"
+msgstr "Папка с тайлами"
+
+msgid "Output settings"
+msgstr "Параметры вывода"
+
+msgid "**JPEG (default)**"
+msgstr "**JPEG (по умолчанию)**"
+
+msgid ""
+"``.jpg`` or ``.jpeg``. Lossy compression. Quality ranges from ``0`` to "
+"``100`` (default ``92``). Higher values retain more detail but increase file"
+" size."
+msgstr ""
+"``.jpg`` или ``.jpeg``. Сжатие с потерями. Качество от ``0`` до ``100`` (по "
+"умолчанию ``92``). Чем выше качество, тем больше деталей сохраняется и тем "
+"больше файл."
+
+msgid "**PNG**"
+msgstr "**PNG**"
+
+msgid ""
+"``.png``. Lossless. Compression ranges from ``0`` to ``9`` (default ``6``). "
+"Higher compression takes longer and can reduce file size without changing "
+"image quality."
+msgstr ""
+"``.png``. Сжатие без потерь от ``0`` до ``9`` (по умолчанию ``6``). Более "
+"сильное сжатие занимает больше времени и уменьшает размер файла без "
+"изменения качества изображения."
+
+msgid "**Scale**"
+msgstr "**Масштаб**"
+
+msgid ""
+"``--scale`` controls the output resolution from ``1`` to ``100`` percent "
+"(default ``100``). The scale is applied to each normalized tile before the "
+"output canvas is created, reducing the memory required for large maps."
+msgstr ""
+"``--scale`` задаёт разрешение выходного изображения от ``1`` до ``100`` "
+"процентов (по умолчанию ``100``). Масштаб применяется к каждому "
+"нормализованному тайлу до создания итогового изображения, что снижает "
+"потребление памяти при сборке больших карт."
+
+msgid "Tile handling"
+msgstr "Обработка тайлов"
+
+msgid ""
+"Tiles with the same proportions can have different pixel resolutions. Larger"
+" tiles are scaled down to the resolution of the smallest one. Tiles with "
+"different aspect ratios cannot be combined."
+msgstr ""
+"Тайлы с одинаковым соотношением сторон могут иметь разное разрешение. "
+"Крупные тайлы уменьшаются до разрешения самого маленького. Тайлы с разным "
+"соотношением сторон объединить нельзя."
+
+msgid ""
+"Files smaller than ``7 KB`` are skipped because they are generally obsolete "
+"map tiles."
+msgstr ""
+"Файлы меньше ``7 КБ`` пропускаются: обычно это устаревшие тайлы карты."
+
+msgid ""
+"The full map is assembled in memory before it is saved. Large exports can "
+"use more than ``1 GB`` of RAM."
+msgstr ""
+"Вся карта собирается в памяти перед сохранением. Для экспорта больших карт "
+"может потребоваться больше ``1 ГБ`` ОЗУ."

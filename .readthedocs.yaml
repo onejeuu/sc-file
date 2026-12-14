@@ -5,11 +5,10 @@ build:
   tools:
     python: "3.13"
 
-sphinx:
-  configuration: docs/source/conf.py
+  jobs:
+    install:
+      - python -m pip install --upgrade pip
+      - python -m pip install . --group docs
 
-python:
-  install:
-    - requirements: docs/requirements.txt
-    - method: pip
-      path: .
+sphinx:
+  configuration: docs/public/conf.py

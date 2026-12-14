@@ -1,3 +1,4 @@
+from html import escape
 from pathlib import Path
 from typing import Literal, override
 
@@ -23,7 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from scfile.app.gui import strings
-from scfile.app.gui.styles import Styles
+from scfile.app.gui.styles import Colors, Styles
 
 
 type PathMode = Literal["directory", "open", "save"]
@@ -250,7 +251,7 @@ class PathInputWidget(QWidget):
         while not path.exists() and path != path.parent:
             path = path.parent
 
-        QDesktopServices.openUrl(QUrl.fromLocalFile(path))
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
 
     @property
     def value(self) -> str:
@@ -314,17 +315,26 @@ class PathField(QWidget):
         file_filter: str = "",
         default_suffix: str = "",
         initial_path: str = "",
+        inline_label_width: int | None = None,
+        label_suffix: str | None = None,
         parent=None,
     ):
         super().__init__(parent)
 
-        layout = QVBoxLayout(self)
+        self.inline_label_width = inline_label_width
+        layout = QHBoxLayout(self) if inline_label_width is not None else QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(4)
+        layout.setSpacing(8 if inline_label_width is not None else 4)
 
-        title = QLabel(label)
-
+        title = QLabel()
         title.setStyleSheet(Styles.LABEL)
+        if label_suffix:
+            title.setTextFormat(Qt.TextFormat.RichText)
+            title.setText(
+                f'{escape(label)} <span style="color: {Colors.TEXT_MUTED};">({escape(label_suffix)})</span>'
+            )
+        else:
+            title.setText(label)
 
         self.input = PathInputWidget(
             placeholder=placeholder,
@@ -340,15 +350,25 @@ class PathField(QWidget):
         self.input.text_changed.connect(self.text_changed.emit)
         self.input.reset_requested.connect(self.reset_requested)
 
-        layout.addWidget(title)
-        layout.addWidget(self.input)
-
         self.error = QLabel()
         self.error.setStyleSheet(Styles.ERROR)
         self.error.setWordWrap(True)
         self.error.hide()
 
-        layout.addWidget(self.error)
+        if inline_label_width is None:
+            layout.addWidget(title)
+            layout.addWidget(self.input)
+            layout.addWidget(self.error)
+        else:
+            title.setFixedWidth(inline_label_width)
+            title.setAlignment(Qt.AlignmentFlag.AlignVCenter)
+            field = QVBoxLayout()
+            field.setContentsMargins(0, 0, 0, 0)
+            field.setSpacing(4)
+            field.addWidget(self.input)
+            field.addWidget(self.error)
+            layout.addWidget(title, 0, Qt.AlignmentFlag.AlignVCenter)
+            layout.addLayout(field, 1)
 
     @property
     def value(self) -> str:

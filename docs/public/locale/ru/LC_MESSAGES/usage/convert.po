@@ -1,0 +1,237 @@
+#
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "🔄 Converter"
+msgstr "🔄 Конвертер"
+
+msgid ":ref:`convert <cli-convert>` converts supported standalone files."
+msgstr ""
+":ref:`convert <cli-convert>` конвертирует поддерживаемые самостоятельные "
+"файлы."
+
+msgid "Several files and directories can be processed in one operation."
+msgstr "За одну операцию можно обработать несколько файлов и каталогов."
+
+msgid "Directories are scanned recursively."
+msgstr "Каталоги сканируются рекурсивно."
+
+msgid "Standalone files"
+msgstr "Самостоятельные файлы"
+
+msgid ""
+"A standalone file contains enough data for independent export. No additional"
+" files or other metadata are required to convert it."
+msgstr ""
+"Такие файлы содержат достаточно данных для самостоятельного экспорта. Для их"
+" обработки не нужны дополнительные файлы или другая метаинформация."
+
+msgid "Type"
+msgstr "Тип"
+
+msgid "Sources"
+msgstr "Исходники"
+
+msgid "Output"
+msgstr "Результат"
+
+msgid "🧊 Model"
+msgstr "🧊 Модель"
+
+msgid "🧱 Texture"
+msgstr "🧱 Текстура"
+
+msgid "🖼️ Image"
+msgstr "🖼️ Изображение"
+
+msgid "🗃️ Archive"
+msgstr "🗃️ Архив"
+
+msgid "⛰️ Region"
+msgstr "⛰️ Регион"
+
+msgid "📄 Document"
+msgstr "📄 Документ"
+
+msgid ""
+"Read more about formats and their support in :doc:`Formats <../formats>`."
+msgstr ""
+"Подробнее о форматах и их поддержке написано в разделе :doc:`Форматы "
+"<../formats>`."
+
+msgid "Model data"
+msgstr "Данные модели"
+
+msgid ""
+"A model file can contain geometry, a skeleton, and embedded animation clips."
+msgstr ""
+"Файл модели может содержать геометрию, скелет и встроенные клипы анимации."
+
+msgid "These parts are optional and depend on the source file."
+msgstr "Эти части необязательны и зависят от исходного файла."
+
+msgid ""
+"Geometry is always parsed. However, it may be absent from the source file, "
+"for example in ``.mcvd`` files with first-person animations. The export then"
+" completes with an empty file."
+msgstr ""
+"Геометрия парсится всегда. Но она может отсутствовать в исходном файле "
+"(например в ``.mcvd`` с fp анимациями). Тогда экспорт завершается пустым "
+"файлом."
+
+msgid ""
+"The ``--skeleton`` and ``--animation`` flags enable parsing and exporting "
+"the skeleton and animations. They are exported only when present in the "
+"source file."
+msgstr ""
+"Флаги ``--skeleton`` и ``--animation`` включают парсинг и экспорт скелета и "
+"анимаций. Они экспортируются только когда есть в исходном файле."
+
+msgid ""
+"The skeleton is created for the game engine and may need further work in a "
+"3D editor."
+msgstr ""
+"Скелет создан под игровой движок, поэтому может потребовать доработки в "
+"3D-редакторе."
+
+msgid ""
+"Embedded animations are quite rare. They are usually found in animated "
+"decorations (e.g. doors) or mobs (e.g. mutants). Almost all animations "
+"related to the player or NPCs require several linked files. Use "
+":doc:`Animation <animate>` for these tasks."
+msgstr ""
+"Встроенные анимации встречаются довольно редко. Обычно это относится к "
+"анимированному декору (например двери) или мобам (мутантам). Практически все"
+" анимации связанные игроком или npc требуют несколько связанных файлов. Для "
+"таких задач используйте раздел :doc:`Анимации <animate>`."
+
+msgid ""
+"Without a save path, each exported file is saved next to its source file."
+msgstr ""
+"Без указания пути сохранения, каждый экспортированный файл сохраняется рядом"
+" с исходным файлом."
+
+msgid ""
+"When a path is specified, it becomes the root of the export folder. Its "
+"structure can be configured."
+msgstr ""
+"При указании пути он становится корнем папки экспорта. Структура этой папки "
+"может быть настроена."
+
+msgid "Output structure"
+msgstr "Структура вывода"
+
+msgid "Examples of result changes depending on the ``--layout`` option."
+msgstr "Примеры изменения результата в зависимости от параметра ``--layout``."
+
+msgid "Source structure"
+msgstr "Структура исходных файлов"
+
+msgid "``rooted`` (default)"
+msgstr "``rooted`` (по умолчанию)"
+
+msgid "Repeats the relative path with the root at the beginning."
+msgstr "Повторяет относительный путь с корнем в начале"
+
+msgid "Repeats the relative path without the root at the beginning."
+msgstr "Повторяет относительный путь без корня в начале."
+
+msgid "Places everything in one flat folder without subfolders."
+msgstr "Складывает всё в одну плоскую папку без подпапок."
+
+msgid "Destination conflicts"
+msgstr "Конфликты назначения"
+
+msgid ""
+"An output filename conflict means that the file already existed before "
+"conversion began. The ``--on-conflict`` option determines how to resolve the"
+" conflict."
+msgstr ""
+"Конфликт имени выходного файла означает что такой файл уже существовал до "
+"начала конвертации. Параметр ``--on-conflict`` отвечает за политику решения "
+"такого конфликта."
+
+msgid "``replace`` (default) replaces the existing file with a new one."
+msgstr "``replace`` (по умолчанию) заменяет существующий файл на новый."
+
+msgid "``rename`` creates a new file with a counter in its name."
+msgstr "``rename`` создает новый файл со счетчиком в имени."
+
+msgid ""
+"``skip`` does not create a new file and leaves the existing one unchanged."
+msgstr "``skip`` не создает новый файл оставляя существующий."
+
+msgid "Destination collisions"
+msgstr "Коллизии назначения"
+
+msgid ""
+"An output filename collision is when several sources claim the same path. "
+"They can occur often with ``--layout dump`` and sometimes with ``--layout "
+"relative``."
+msgstr ""
+"Коллизия же это когда несколько источников претендуют на один и тот же путь."
+" Они могут часто возникать при ``--layout dump`` и иногда при ``--layout "
+"relative``."
+
+msgid ""
+"For a name collision with ``--on-conflict replace``, the first source keeps "
+"its original name by default. The other sources receive a short hash of "
+"their source path. This preserves all files without repeated replacement in "
+"a single conversion operation."
+msgstr ""
+"При коллизии имени и при ``--on-conflict replace`` по умолчанию первый "
+"источник сохранит исходное имя. Остальные источники получают короткий хеш из"
+" их исходного пути. Такой подход позволяет сохранять все файлы без повторной"
+" перезаписи в рамках одной операции конвертации."
+
+msgid "Safe replacement"
+msgstr "Безопасная замена"
+
+msgid ""
+"Each result is written to a temporary file in the destination folder. The "
+"file at the final path is replaced only after successful conversion. "
+"Therefore, an interrupted conversion does not leave a partially written "
+"result."
+msgstr ""
+"Каждый результат записывается во временный файл в папке назначения. Файл по "
+"конечному пути заменяется только после успешной конвертации. Поэтому "
+"прерванная конвертация не оставляет частично записанный результат."
+
+msgid "Graphical interface"
+msgstr "Графический интерфейс"
+
+msgid ""
+"Add files or folders to Sources. You can also drag and drop them into the "
+"drop zone or paste them with ``Ctrl+V``."
+msgstr ""
+"Добавьте файлы или папки в Источники. Также можно использовать "
+"перетаскивание их в зону drag and drop или вставку через ``Ctrl+V``."
+
+msgid ""
+"Format cards select which source groups to convert. In the models group, you"
+" can select the required format and options for the skeleton and embedded "
+"animations."
+msgstr ""
+"Карточки форматов выбирают какие группы источников конвертировать. В группе "
+"моделей можно выбрать нужный формат, а также параметры скелета и встроенных "
+"анимаций."
+
+msgid "Results can be saved next to source files or to a specified save path."
+msgstr ""
+"Результаты можно сохранять рядом с исходными файлами или указать путь "
+"сохранения."
+
+msgid ""
+"For output file name conflicts, you can choose a suitable action policy."
+msgstr ""
+"Для конфликтов имен выходных файлов можно выбрать подходящую политику "
+"действий."
+
+msgid "Command line"
+msgstr "Командная строка"
+
+msgid ":ref:`Full command options → <cli-convert>`"
+msgstr ":ref:`Полное описание параметров команды → <cli-convert>`"

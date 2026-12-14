@@ -3,11 +3,8 @@ from pathlib import Path
 from scfile.app.enums import AnimateCommand, CliCommand
 
 
-ROOT_OPTIONS = frozenset(("--help", "--version", "--updates"))
-
-
 def resolve(args: list[str]) -> list[str]:
-    if ROOT_OPTIONS.intersection(args) or args[0] in CliCommand:
+    if not args or args[0].startswith("-") or args[0] in CliCommand:
         return args
 
     command = _command(tuple(map(Path, args)))
@@ -15,7 +12,8 @@ def resolve(args: list[str]) -> list[str]:
 
 
 def _command(paths: tuple[Path, ...]) -> tuple[CliCommand | AnimateCommand, ...]:
-    if "map_cache" in paths[0].as_posix():
+    source = paths[0]
+    if source.is_dir() and "map_cache" in source.parts:
         return (CliCommand.MAPCACHE,)
 
     animation = _animation(paths)

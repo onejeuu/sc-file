@@ -10,6 +10,8 @@ from scfile import convert, exceptions, types
 from scfile.app import files
 from scfile.app.enums import OutputLayout, TaskKind
 from scfile.app.events import TaskError, TaskEvent, TaskItem, TaskItemFailure, TaskStarted
+from scfile.content import RegionContent
+from scfile.convert.regions import Region
 from scfile.enums import OnConflict
 from scfile.formats import registry
 from scfile.options import Options
@@ -76,7 +78,15 @@ def _outputs(
             continue
 
         source = Path(item.path)
-        suffix = options.output_formats[decoder.content_type].suffix
+        target = options.output_formats[decoder.content_type]
+
+        if decoder.content_type is RegionContent:
+            conversion = registry.conversions.get((decoder.format, target))
+            if conversion is not None:
+                region = Region.parse(source.stem.removeprefix(decoder.prefix)) or Region(0, 0)
+                source = source.with_stem(f"{conversion.encoder.prefix}{region.x}.{region.z}")
+
+        suffix = target.suffix
         directory = _directory(item, output, layout)
         candidate = convert.paths.destination(source, directory, suffix)
         key = _normalize(candidate)
@@ -173,4 +183,3 @@ class ConvertTask(Task):
 
         if not context.stopped and self.options.on_conflict is OnConflict.REPLACE:
             yield from _cleanup(collisions.values(), published)
-

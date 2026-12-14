@@ -1,12 +1,14 @@
 from pathlib import Path
 from typing import override
 
-from PySide6.QtCore import QSize
+from PySide6.QtCore import QEasingCurve, QSize, QVariantAnimation
 from PySide6.QtGui import QCloseEvent, QColor, QIcon, QPainter, QPixmap, QResizeEvent, Qt
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
+    QGridLayout,
     QHBoxLayout,
+    QLabel,
     QMainWindow,
     QPushButton,
     QStackedWidget,
@@ -31,6 +33,11 @@ from scfile.app.gui.widgets.footer import FooterWidget
 from scfile.app.gui.widgets.titlebar import TitleBar, WindowResizeFrame
 from scfile.app.gui.widgets.updates import VersionWidget
 from scfile.app.localization import DOCS_URL
+
+
+SIDEBAR_COLLAPSED_WIDTH = 56
+SIDEBAR_EXPANDED_WIDTH = 160
+SIDEBAR_ANIMATION_DURATION = 180
 
 
 class PageStack(QStackedWidget):
@@ -102,28 +109,46 @@ class MainWindow(QMainWindow):
         root_layout = QVBoxLayout(root)
         root_layout.setContentsMargins(1, 1, 1, 1)
         root_layout.setSpacing(0)
-        self.title_bar = TitleBar(self)
-        root_layout.addWidget(self.title_bar)
 
         body = QWidget()
         body.setObjectName("windowBody")
-        layout = QHBoxLayout(body)
+        body_layout = QGridLayout(body)
+        body_layout.setContentsMargins(0, 0, 0, 0)
+        body_layout.setSpacing(0)
+
+        body_content = QWidget()
+        layout = QHBoxLayout(body_content)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        root_layout.addWidget(body, 1)
 
         sidebar = QWidget()
         sidebar.setObjectName("sidebar")
         sidebar.setStyleSheet(Styles.SIDEBAR)
-        sidebar.setFixedWidth(56)
+        sidebar.setFixedWidth(SIDEBAR_EXPANDED_WIDTH if self.settings.sidebar_expanded else SIDEBAR_COLLAPSED_WIDTH)
+        self.sidebar_widget = sidebar
+        self._sidebar_items: list[tuple[QPushButton, QLabel, str]] = []
+        self._sidebar_animation = QVariantAnimation(self)
+        self._sidebar_animation.setDuration(SIDEBAR_ANIMATION_DURATION)
+        self._sidebar_animation.setEasingCurve(QEasingCurve.Type.InOutCubic)
+        self._sidebar_animation.valueChanged.connect(self._resize_sidebar)
+        self._sidebar_animation.finished.connect(self._finish_sidebar_animation)
         self.sidebar = QVBoxLayout(sidebar)
-        self.sidebar.setContentsMargins(0, 12, 0, 12)
+        self.sidebar.setContentsMargins(0, 0, 0, 12)
         self.sidebar.setSpacing(8)
+
+        brand = QLabel()
+        brand.setFixedSize(SIDEBAR_COLLAPSED_WIDTH - 1, 32)
+        brand.setContentsMargins(1, 0, 0, 0)
+        brand.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        brand.setPixmap(self.windowIcon().pixmap(18, 18))
+        brand.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.sidebar.addWidget(brand, 0, Qt.AlignmentFlag.AlignLeft)
+        self.sidebar.addSpacing(4)
 
         content = QWidget()
         content.setObjectName("mainContent")
         content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setContentsMargins(0, 32, 0, 0)
         content_layout.setSpacing(0)
         self.stack = PageStack()
         self._help_urls: dict[int, str] = {}
@@ -134,6 +159,15 @@ class MainWindow(QMainWindow):
 
         layout.addWidget(sidebar)
         layout.addWidget(content)
+        body_layout.addWidget(body_content, 0, 0)
+
+        self.title_bar = TitleBar(self)
+        self.title_bar.sidebar_toggle.clicked.connect(self._toggle_sidebar)
+        self.title_bar.set_sidebar_expanded(self.settings.sidebar_expanded)
+        self.title_bar.set_sidebar_width(sidebar.width())
+        body_layout.addWidget(self.title_bar, 0, 0, Qt.AlignmentFlag.AlignTop)
+
+        root_layout.addWidget(body, 1)
 
         self.navigation = QButtonGroup(self)
         self.navigation.setExclusive(True)
@@ -158,6 +192,7 @@ class MainWindow(QMainWindow):
         )
 
         self.maptiles = MapTilesTab(self.tasks, self.settings)
+        self.maptiles.error.connect(self.feedback)
         self._add_tab(
             self.maptiles,
             "tab.maptiles",
@@ -191,29 +226,94 @@ class MainWindow(QMainWindow):
         self._add_tab(self.settings_tab, "tab.settings", "assets/tab.settings.png")
 
         self.version = VersionWidget()
-        self.sidebar.addWidget(self.version, 0, Qt.AlignmentFlag.AlignHCenter)
+        version_slot = QWidget()
+        version_layout = QHBoxLayout(version_slot)
+        version_layout.setContentsMargins(8, 0, 8, 0)
+        version_layout.addWidget(self.version)
+        self.sidebar.addWidget(version_slot)
 
         self.navigation.buttons()[0].setChecked(True)
         self.stack.setCurrentIndex(0)
         self._sync_footer(0)
         self.stack.currentChanged.connect(self._sync_footer)
         root.setFocus(Qt.FocusReason.OtherFocusReason)
-        self.resize_frame = WindowResizeFrame(self, root)
+        self.resize_frame = WindowResizeFrame(self, root, body)
 
     def _add_tab(self, widget: QWidget, title: str, icon: str, help_url: str | None = None) -> None:
         index = self.stack.addWidget(widget)
         if help_url:
             self._help_urls[index] = help_url
+
         button = QPushButton()
         button.setCheckable(True)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.setStyleSheet(Styles.SIDEBAR_ITEM)
-        button.setToolTip(strings.get(title))
-        button.setIcon(self._sidebar_icon(icon))
-        button.setIconSize(QSize(20, 20))
+        button.setToolTip("" if self.settings.sidebar_expanded else strings.get(title))
+
+        button_layout = QHBoxLayout(button)
+        button_layout.setContentsMargins(0, 0, 0, 0)
+        button_layout.setSpacing(0)
+
+        icon_slot = QWidget()
+        icon_slot.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        icon_slot.setFixedWidth(SIDEBAR_COLLAPSED_WIDTH)
+        icon_layout = QHBoxLayout(icon_slot)
+        icon_layout.setContentsMargins(0, 0, 0, 0)
+        icon_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        icon_label = QLabel()
+        icon_label.setFixedSize(20, 20)
+        icon_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        sidebar_icon = self._sidebar_icon(icon)
+        icon_label.setPixmap(sidebar_icon.pixmap(QSize(20, 20)))
+        icon_layout.addWidget(icon_label)
+        button_layout.addWidget(icon_slot)
+
+        label = QLabel(strings.get(title), button)
+        label.setObjectName("sidebarLabel")
+        label.setContentsMargins(0, 0, 0, 0)
+        label.setVisible(self.settings.sidebar_expanded)
+        label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        button_layout.addWidget(label)
+        button_layout.addStretch(1)
+
+        def update_state(checked: bool) -> None:
+            state = QIcon.State.On if checked else QIcon.State.Off
+            icon_label.setPixmap(sidebar_icon.pixmap(QSize(20, 20), QIcon.Mode.Normal, state))
+            color = Colors.ACCENT if checked else Colors.TEXT
+            weight = "600" if checked else "400"
+            label.setStyleSheet(f"color: {color}; font-weight: {weight};")
+
+        button.toggled.connect(update_state)
+        update_state(False)
 
         self.sidebar.addWidget(button)
         self.navigation.addButton(button, index)
+        self._sidebar_items.append((button, label, title))
+
+    def _toggle_sidebar(self) -> None:
+        expanded = not self.settings.sidebar_expanded
+        self.settings.sidebar_expanded = expanded
+        self._save_settings()
+        self.title_bar.set_sidebar_expanded(expanded)
+
+        self._sidebar_animation.stop()
+        self._set_sidebar_items(False)
+        self._sidebar_animation.setStartValue(self.sidebar_widget.width())
+        self._sidebar_animation.setEndValue(SIDEBAR_EXPANDED_WIDTH if expanded else SIDEBAR_COLLAPSED_WIDTH)
+        self._sidebar_animation.start()
+
+    def _set_sidebar_items(self, expanded: bool) -> None:
+        for button, label, title in self._sidebar_items:
+            label.setVisible(expanded)
+            button.setToolTip("" if expanded else strings.get(title))
+
+    def _resize_sidebar(self, width: int) -> None:
+        self.sidebar_widget.setFixedWidth(int(width))
+        self.title_bar.set_sidebar_width(int(width))
+
+    def _finish_sidebar_animation(self) -> None:
+        self._set_sidebar_items(self.settings.sidebar_expanded)
 
     def _sync_footer(self, index: int) -> None:
         self.footer.set_section_help(self._help_urls.get(index))
@@ -252,6 +352,7 @@ class MainWindow(QMainWindow):
 
         self._stopped = True
         self.convert.stop()
+        self.maptiles.stop()
         self.mapcache.stop()
         self.version.stop()
 

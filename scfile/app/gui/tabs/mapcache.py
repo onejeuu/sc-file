@@ -34,7 +34,6 @@ class MapCacheTab(QWidget):
         self.scanner = MapCacheScanner(self)
         self.touched: set[PathField] = set()
         self.world: McWorld | None = None
-        self.version_touched = False
         self.running = False
         self._build_ui()
 
@@ -62,11 +61,13 @@ class MapCacheTab(QWidget):
         layout.addLayout(heading)
 
         self.source = PathField(
-            f"{strings.get('label.mapcache.source')} (.mdat)",
+            strings.get("label.mapcache.source"),
             placeholder="stalcraft/map_cache/7.0",
             caption=strings.get("dialog.mapcache.source"),
+            label_suffix=".mdat",
         )
         self.source.changed.connect(self._edit_source)
+        self.source.reset_requested.connect(self._restore_default_source)
 
         self.version_label = QLabel(strings.get("label.mapcache.version"))
         self.version_label.setStyleSheet(Styles.LABEL)
@@ -77,9 +78,10 @@ class MapCacheTab(QWidget):
         self.version.activated.connect(self._version_changed)
 
         self.output = PathField(
-            f"{strings.get('label.mapcache.output')} (.mca)",
+            strings.get("label.mapcache.output"),
             placeholder=".minecraft/saves/{world}",
             caption=strings.get("dialog.mapcache.output"),
+            label_suffix=".mca",
         )
         self.output.changed.connect(self._edit_output)
         self.output.reset_requested.connect(self._restore_default_output)
@@ -90,17 +92,14 @@ class MapCacheTab(QWidget):
 
         self.biomes = OptionWidget(
             text=strings.get("option.mapcache.biomes"),
-            hint=strings.get("option.mapcache.biomes.hint"),
             checked=True,
         )
         self.mdat_materials = OptionWidget(
             text=strings.get("option.mapcache.tile_materials"),
-            hint=strings.get("option.mapcache.tile_materials.hint"),
             checked=True,
         )
         self.backup = OptionWidget(
             text=strings.get("option.mapcache.backup"),
-            hint=strings.get("option.mapcache.backup.hint"),
             checked=True,
         )
         self.mappings = MappingLayersWidget()
@@ -119,7 +118,7 @@ class MapCacheTab(QWidget):
         result_card.content.addWidget(self.output)
         options = QVBoxLayout()
         options.setContentsMargins(0, 0, 0, 0)
-        options.setSpacing(14)
+        options.setSpacing(8)
         options.addWidget(self.biomes)
         options.addWidget(self.mdat_materials)
         options.addWidget(self.backup)
@@ -150,13 +149,11 @@ class MapCacheTab(QWidget):
         self.submit_cursor = DisabledCursor(self.submit)
 
     def _info(self) -> QWidget:
-        info = CalloutWidget(strings.get("label.mapcache.format"))
-        info.layout().setSpacing(4)
+        title = f"{strings.get('label.mapcache.format')}: {strings.get('mapcache.format')}"
+        info = CalloutWidget(title)
+        info.outer_layout.setSpacing(4)
         layout = info.content
         layout.setSpacing(4)
-        format_label = QLabel(strings.get("mapcache.format"))
-        format_label.setStyleSheet(Styles.LABEL)
-        layout.addWidget(format_label)
 
         limitation = QLabel(strings.get("mapcache.limitation"))
         limitation.setStyleSheet(Styles.SECONDARY)
@@ -169,9 +166,15 @@ class MapCacheTab(QWidget):
         return info
 
     def apply_game_root(self) -> None:
-        if source := self._game_cache():
+        if not self.source.value.strip() and (source := self._game_cache()):
             self.source.value = source.as_posix()
         self._source_changed(self.source.value)
+
+    def _restore_default_source(self) -> None:
+        if source := self._game_cache():
+            self.source.value = source.as_posix()
+            self.touched.discard(self.source)
+            self._source_changed(self.source.value)
 
     def apply_export_path(self, path: Path) -> None:
         self.settings.export_path = path
@@ -230,21 +233,14 @@ class MapCacheTab(QWidget):
         self._refresh()
 
     def _version_changed(self, _: int) -> None:
-        self.version_touched = True
         self._sync()
 
     def _update_version(self) -> None:
-        if self.version_touched:
-            return
-
-        value = self.source.value.strip()
-        path = Path(value)
-        detected = supported_version_from_path(path)
+        detected = supported_version_from_path(Path(self.source.value.strip()))
         if detected is None:
-            index = 0
-        else:
-            index = self.version.findData(detected)
+            detected = max(SUPPORTED_VERSIONS)
 
+        index = self.version.findData(detected)
         if index >= 0 and index != self.version.currentIndex():
             self.version.setCurrentIndex(index)
 
@@ -388,4 +384,3 @@ class MapCacheTab(QWidget):
 
     def stop(self) -> None:
         self.scanner.stop()
-

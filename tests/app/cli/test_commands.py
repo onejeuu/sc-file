@@ -280,6 +280,25 @@ def test_maptiles_options(
     assert task.tiles == {Region(0, 0): tile}
     assert task.output == output
     assert task.save == save
+    assert task.scale == 100
+
+
+def test_maptiles_scale(
+    tmp_path: Path,
+    command_runner: Callable[[Any, TaskKind, bool], list[Any]],
+) -> None:
+    source = tmp_path / "tiles"
+    source.mkdir()
+    copyfile(MAP_TILE, source / "r.0.0.ol")
+    tasks = command_runner(maptiles_module, TaskKind.MAPTILES, False)
+
+    result = CliRunner().invoke(
+        scfile,
+        ["maptiles", str(source), str(tmp_path / "map.jpg"), "--scale", "50"],
+    )
+
+    assert result.exit_code == 0
+    assert tasks[0].scale == 50
 
 
 @pytest.mark.parametrize(
@@ -288,6 +307,8 @@ def test_maptiles_options(
         ("map.jpg", ("--png-compression", "6")),
         ("map.png", ("--jpeg-quality", "92")),
         ("map.webp", ()),
+        ("map.jpg", ("--scale", "0")),
+        ("map.jpg", ("--scale", "101")),
     ),
 )
 def test_maptiles_validation(

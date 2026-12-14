@@ -2,9 +2,9 @@ from pathlib import Path
 
 from PySide6.QtCore import QEvent, QMimeData, Qt, QUrl
 from PySide6.QtGui import QKeyEvent
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QVBoxLayout
 
-from scfile.app.gui.widgets.path import PathInputWidget
+from scfile.app.gui.widgets.path import PathField, PathInputWidget
 
 
 def test_normalize(qapp: QApplication) -> None:

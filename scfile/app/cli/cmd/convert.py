@@ -5,6 +5,7 @@ import click
 from scfile import types
 from scfile.app.cli import params
 from scfile.app.cli.console import warn
+from scfile.app.consts import MAX_WORKERS
 from scfile.app.enums import CliCommand, OutputLayout
 from scfile.app.feedback import TaskFeedback
 from scfile.app.tasks import execute
@@ -69,7 +70,7 @@ from scfile.options import Options
 @click.option(
     "-W",
     "--workers",
-    type=int,
+    type=click.IntRange(min=0, max=MAX_WORKERS),
     default=None,
     help="Number of worker threads (default: CPU count).",
 )
@@ -127,4 +128,3 @@ def convert(
 
     if summary.work.failed:
         raise click.exceptions.Exit(1)
-

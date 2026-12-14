@@ -14,7 +14,7 @@ def test_run(tmp_path: Path, monkeypatch) -> None:
     second = tmp_path / "r.1.0.ol"
     tiles = {maptiles.Region(0, 0): tile, maptiles.Region(1, 0): second}
     save = {"format": "JPEG", "quality": 80}
-    task = MapTilesTask(tiles, output, Options(), save)
+    task = MapTilesTask(tiles, output, Options(), save, 50)
     received = {}
 
     def render(actual, target, **options):
@@ -35,6 +35,7 @@ def test_run(tmp_path: Path, monkeypatch) -> None:
     summary = execute(task, events.append)
 
     assert received["save"] == save
+    assert received["scale"] == 50
     assert [type(event) for event in events] == [TaskStarted, TaskProgress, TaskProgress, TaskStatus, TaskItem]
     assert events[0].total == len(tiles) + 1
     assert events[1].source == str(tile)

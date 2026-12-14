@@ -1,5 +1,4 @@
 from pathlib import Path
-from tests.fixtures import ASSETS
 from shutil import copyfile
 
 import pytest
@@ -9,6 +8,7 @@ from scfile import exceptions
 from scfile.convert import maptiles
 from scfile.enums import OnConflict
 from scfile.options import Options
+from tests.fixtures import ASSETS
 
 
 SOURCE = ASSETS / "formats/textures/source/texture_rgba.ol"
@@ -58,6 +58,30 @@ def test_assemble(tmp_path: Path) -> None:
         assert image.format == "JPEG"
         assert image.mode == "RGB"
         assert image.size == (1344, 504)
+
+
+def test_assemble_scale(tmp_path: Path) -> None:
+    _tile(tmp_path, 0, 0)
+    _tile(tmp_path, 1, 0)
+    output = tmp_path / "output/map.png"
+
+    maptiles.assemble(tmp_path, output, save={"format": "PNG"}, scale=50)
+
+    with Image.open(output) as image:
+        assert image.size == (672, 252)
+
+
+@pytest.mark.parametrize(
+    ("size", "scale", "expected"),
+    (
+        (maptiles.Size(1024, 1024), 100, maptiles.Size(1024, 1024)),
+        (maptiles.Size(1024, 1024), 50, maptiles.Size(512, 512)),
+        (maptiles.Size(5, 3), 50, maptiles.Size(3, 2)),
+        (maptiles.Size(1, 1), 1, maptiles.Size(1, 1)),
+    ),
+)
+def test_scale_size(size: maptiles.Size, scale: int, expected: maptiles.Size) -> None:
+    assert maptiles.scale_size(size, scale) == expected
 
 
 def test_measure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -133,7 +157,13 @@ def test_rename_writes_a_new_output(tmp_path: Path) -> None:
     assert result.output.read_bytes() != b"previous"
 
 
-def test_tile_size(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(("scale", "expected"), ((100, (4, 2)), (50, (2, 1))))
+def test_tile_size(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    scale: int,
+    expected: tuple[int, int],
+) -> None:
     _tile(tmp_path, 0, 0)
     _tile(tmp_path, 1, 0)
     sizes = [maptiles.Size(2, 2), maptiles.Size(4, 4)]
@@ -142,10 +172,10 @@ def test_tile_size(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(maptiles, "_decode", lambda *args: images.pop(0))
 
     output = tmp_path / "map.png"
-    maptiles.assemble(tmp_path, output, save={"format": "PNG"})
+    maptiles.assemble(tmp_path, output, save={"format": "PNG"}, scale=scale)
 
     with Image.open(output) as image:
-        assert image.size == (4, 2)
+        assert image.size == expected
 
 
 def test_aspect(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -166,3 +196,8 @@ def test_cancelled(tmp_path: Path) -> None:
 
     with pytest.raises(exceptions.MergeInterrupted):
         maptiles.assemble(tmp_path, tmp_path / "map.jpg", cancelled=lambda: True)
+
+
+def test_invalid_scale(tmp_path: Path) -> None:
+    with pytest.raises(exceptions.ConversionError):
+        maptiles.render({}, tmp_path / "map.jpg", scale=0)

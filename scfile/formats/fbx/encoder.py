@@ -370,7 +370,7 @@ class FbxEncoder(ModelEncoder[FbxWriter]):
         return curve
 
     def _write_animation_connections(self):
-        for clip, animation in zip(self.data.scene.animation.clips, self._ctx["ANIMATIONS"]):
+        for _, animation in zip(self.data.scene.animation.clips, self._ctx["ANIMATIONS"]):
             self._leaf(b"C", [b"OO", animation.layer, animation.stack])
 
             for bone, translation, rotation in zip(

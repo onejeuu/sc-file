@@ -39,8 +39,11 @@ def scan(
     sources: Iterable[types.SourceLike],
     filters: Iterable[str] | None = None,
 ) -> Iterator[FileEntry | TaskError]:
-    selected = filters or registry.filters()
+    selected = registry.filters() if filters is None else filters
     allowed = tuple(value.lower() for value in selected)
+    if not allowed:
+        return
+
     suffixes = tuple(value for value in allowed if value.startswith("."))
     names = {value for value in allowed if not value.startswith(".")}
 

@@ -26,6 +26,9 @@ class Handler[IOType: StructIO[Any]](ABC):
     signature: ClassVar[bytes | None] = None
     """Expected binary signature."""
 
+    prefix: ClassVar[str] = ""
+    """Filename stem prefix."""
+
     order: ClassVar[ByteOrder] = ByteOrder.LITTLE
     """Default byte order for structured I/O."""
 

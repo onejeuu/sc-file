@@ -1,7 +1,7 @@
-import os
 from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 
+from scfile.app.consts import DEFAULT_WORKERS, MAX_WORKERS
 from scfile.app.events import TaskError
 
 from .base import TaskContext
@@ -14,7 +14,7 @@ def parallel[Input, Output](
     workers: int | None = None,
 ) -> Iterator[Output | TaskError]:
     # Resolve worker count
-    max_workers = workers if workers is not None else (os.cpu_count() or 4)
+    max_workers = min(workers if workers is not None else DEFAULT_WORKERS, MAX_WORKERS)
     if max_workers <= 1:
         yield from _synchronous(items, operation, context)
         return

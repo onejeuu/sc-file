@@ -1,6 +1,5 @@
 from collections.abc import Iterator
 from pathlib import Path
-from tests.fixtures import ASSETS
 from typing import ClassVar
 
 from scfile import exceptions
@@ -10,7 +9,12 @@ from scfile.app.events import TaskError, TaskEvent, TaskItem, TaskItemFailure, T
 from scfile.app.tasks import Task, TaskContext, execute
 from scfile.app.tasks.convert import ConvertTask, _hashed
 from scfile.enums import OnConflict
+from scfile.formats import registry
 from scfile.options import Options
+from tests.fixtures import ASSETS
+
+
+ALL_FORMATS = tuple(registry.filters())
 
 
 class SampleTask(Task):
@@ -84,7 +88,7 @@ def test_unknown_event() -> None:
 def test_convert(tmp_path: Path) -> None:
     source = ASSETS / "formats/document/source/document.nbt"
     events: list[TaskEvent] = []
-    task = ConvertTask((source,), (), Options(), output=tmp_path, workers=1)
+    task = ConvertTask((source,), ALL_FORMATS, Options(), output=tmp_path, workers=1)
 
     summary = execute(task, events.append)
 
@@ -102,7 +106,7 @@ def test_convert_nonstandalone(tmp_path: Path) -> None:
     options = Options()
     options.output_formats = {}
     events: list[TaskEvent] = []
-    task = ConvertTask(sources, (), options, output=tmp_path, workers=2)
+    task = ConvertTask(sources, ALL_FORMATS, options, output=tmp_path, workers=2)
 
     summary = execute(task, events.append)
 
@@ -116,7 +120,7 @@ def test_convert_nonstandalone(tmp_path: Path) -> None:
 
 def test_convert_missing(tmp_path: Path) -> None:
     events: list[TaskEvent] = []
-    task = ConvertTask((tmp_path / "missing",), (), Options(), workers=2)
+    task = ConvertTask((tmp_path / "missing",), ALL_FORMATS, Options(), workers=2)
 
     summary = execute(task, events.append)
 
@@ -129,7 +133,7 @@ def test_convert_missing(tmp_path: Path) -> None:
 
 
 def test_convert_total(tmp_path: Path) -> None:
-    task = ConvertTask((tmp_path / "missing",), (), Options(), total=7, workers=1)
+    task = ConvertTask((tmp_path / "missing",), ALL_FORMATS, Options(), total=7, workers=1)
 
     events = list(task.run(TaskContext()))
 
@@ -139,7 +143,7 @@ def test_convert_total(tmp_path: Path) -> None:
 
 def test_convert_errors(tmp_path: Path, monkeypatch) -> None:
     entry = files.FileEntry(str(tmp_path), str(tmp_path / "source"))
-    task = ConvertTask((), (), Options())
+    task = ConvertTask((), ALL_FORMATS, Options())
     monkeypatch.setattr(
         "scfile.app.tasks.convert.convert.auto", lambda *args: (_ for _ in ()).throw(exceptions.ConversionError("bad"))
     )
@@ -161,7 +165,9 @@ def test_relative_layout(tmp_path: Path) -> None:
     document = nested / source.name
     document.write_bytes(source.read_bytes())
 
-    task = ConvertTask((root,), (), Options(), output=tmp_path / "output", layout=OutputLayout.RELATIVE, workers=1)
+    task = ConvertTask(
+        (root,), ALL_FORMATS, Options(), output=tmp_path / "output", layout=OutputLayout.RELATIVE, workers=1
+    )
     execute(task)
 
     assert (tmp_path / "output/documents/document.json").exists()
@@ -175,7 +181,9 @@ def test_rooted_layout(tmp_path: Path) -> None:
     document = nested / source.name
     document.write_bytes(source.read_bytes())
 
-    task = ConvertTask((root,), (), Options(), output=tmp_path / "output", layout=OutputLayout.ROOTED, workers=1)
+    task = ConvertTask(
+        (root,), ALL_FORMATS, Options(), output=tmp_path / "output", layout=OutputLayout.ROOTED, workers=1
+    )
     execute(task)
 
     assert (tmp_path / "output/assets/documents/document.json").exists()
@@ -191,7 +199,7 @@ def test_dump_replace(tmp_path: Path) -> None:
     (right / source.name).write_bytes(source.read_bytes())
     output = tmp_path / "output"
 
-    task = ConvertTask((left, right), (), Options(), output=output, layout=OutputLayout.DUMP, workers=2)
+    task = ConvertTask((left, right), ALL_FORMATS, Options(), output=output, layout=OutputLayout.DUMP, workers=2)
     summary = execute(task)
 
     clean = output / "document.json"
@@ -221,7 +229,7 @@ def test_dump_rename(tmp_path: Path) -> None:
 
     task = ConvertTask(
         (left, right),
-        (),
+        ALL_FORMATS,
         Options(on_conflict=OnConflict.RENAME),
         output=output,
         layout=OutputLayout.DUMP,
@@ -246,7 +254,7 @@ def test_dump_skip(tmp_path: Path) -> None:
 
     task = ConvertTask(
         (left, right),
-        (),
+        ALL_FORMATS,
         Options(on_conflict=OnConflict.SKIP),
         output=output,
         layout=OutputLayout.DUMP,
@@ -272,7 +280,7 @@ def test_relative_replace(tmp_path: Path) -> None:
 
     task = ConvertTask(
         (left, right),
-        (),
+        ALL_FORMATS,
         Options(),
         output=output,
         layout=OutputLayout.RELATIVE,
@@ -284,4 +292,3 @@ def test_relative_replace(tmp_path: Path) -> None:
     assert summary.files.written == 2
     assert clean.exists()
     assert len(list(clean.parent.glob("document~*.json"))) == 1
-

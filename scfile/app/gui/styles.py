@@ -51,6 +51,9 @@ class Colors(Enum):
         return self.value.name()
 
 
+WINDOW_CORNER_RADIUS = 8
+
+
 class Styles:
     WINDOW = f"""
         QMainWindow, QDialog {{
@@ -64,7 +67,7 @@ class Styles:
         }}
         QMainWindow {{ background: transparent; }}
         QDialog {{ background: {Colors.CANVAS}; }}
-        QWidget#appRoot {{ background: {Colors.CANVAS}; border: 1px solid {Colors.BORDER}; border-radius: 8px; }}
+        QWidget#appRoot {{ background: {Colors.CANVAS}; border: 1px solid {Colors.BORDER}; border-radius: {WINDOW_CORNER_RADIUS}px; }}
         QWidget#appRoot[maximized="true"] {{ border-radius: 0px; }}
         QWidget#windowBody, QWidget#mainContent, QStackedWidget {{ background: {Colors.CANVAS}; }}
         QLabel {{ background: transparent; color: {Colors.TEXT}; }}
@@ -227,6 +230,56 @@ class Styles:
         }}
     """
 
+    ANIMATE_MODE_CARD = f"""
+        QPushButton#animateMode {{
+            background: {Colors.SURFACE};
+            border: 1px solid {Colors.BORDER};
+            border-radius: 8px;
+            padding: 0px;
+            text-align: left;
+        }}
+        QPushButton#animateMode:hover {{
+            background: {Colors.SURFACE_RAISED};
+            border-color: {Colors.BORDER_STRONG};
+        }}
+        QPushButton#animateMode:checked {{
+            background: {Colors.ACCENT.alpha(0.07)};
+            border-color: {Colors.ACCENT};
+        }}
+        QPushButton#animateMode:checked:hover {{
+            background: {Colors.ACCENT.alpha(0.10)};
+            border-color: {Colors.ACCENT_HOVER};
+        }}
+        QPushButton#animateMode:focus {{ border-color: {Colors.ACCENT}; }}
+        QPushButton#animateMode QLabel#animateModeTitle {{
+            color: {Colors.TEXT};
+            font-size: 14px;
+            font-weight: 600;
+        }}
+        QPushButton#animateMode QLabel#animateModeTitle[checked="true"] {{ color: {Colors.ACCENT}; }}
+        QPushButton#animateMode QLabel#animateModeDescription {{
+            color: {Colors.TEXT_SECONDARY};
+            font-size: 12px;
+        }}
+        QPushButton#animateMode QLabel#animateModeFormat {{
+            background: {Colors.CONTROL_PRESSED};
+            color: {Colors.TEXT};
+            border: none;
+            border-radius: 4px;
+            padding: 3px 8px;
+            font-size: 12px;
+            font-weight: 600;
+        }}
+        QPushButton#animateMode QLabel#animateModeFormat[checked="true"] {{
+            background: {Colors.ACCENT.alpha(0.22)};
+        }}
+        QPushButton#animateMode QLabel#animateModeSeparator {{
+            color: {Colors.TEXT};
+            font-size: 12px;
+            font-weight: 600;
+        }}
+    """
+
     CARD = f"""
         QWidget#card {{
             background: {Colors.SURFACE};
@@ -305,10 +358,8 @@ class Styles:
     """
 
     TITLE_BAR = f"""
-        QWidget#titleBar {{ background: {Colors.CANVAS}; border: none; }}
-        QWidget#titleBrand {{ background: {Colors.SIDEBAR}; border: none; border-right: 1px solid {Colors.BORDER}; }}
-        QLabel#windowIcon, QLabel#windowTitle {{ background: transparent; border: none; }}
-        QLabel#windowTitle {{ color: {Colors.TEXT}; font-size: 12px; font-weight: 600; }}
+        QWidget#titleBar {{ background: transparent; border: none; }}
+        QLabel#windowTitle {{ color: {Colors.TEXT}; background: transparent; border: none; font-size: 12px; font-weight: 600; }}
         QPushButton {{
             background: transparent;
             border: none;
@@ -563,14 +614,6 @@ class Styles:
 
     SECONDARY = f"color: {Colors.TEXT_SECONDARY}; font-size: 12px;"
     HINT = f"color: {Colors.TEXT_MUTED}; font-size: 12px;"
-    OPTION_CHECKBOX = (
-        CHECKBOX
-        + f"""
-        QCheckBox {{ color: {Colors.TEXT_SECONDARY}; }}
-        QCheckBox:hover {{ color: {Colors.TEXT}; }}
-        QCheckBox:disabled {{ color: {Colors.TEXT_DISABLED}; }}
-    """
-    )
     ERROR = f"color: {Colors.ERROR}; font-size: 12px;"
 
     WARNING = f"font-weight: 500; color: {Colors.TEXT_SECONDARY}; font-size: 12px;"

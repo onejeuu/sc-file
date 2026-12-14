@@ -5,7 +5,6 @@ import stat
 from collections.abc import Collection, Generator
 from contextlib import contextmanager
 from pathlib import Path
-from tempfile import mkstemp
 
 from scfile import exceptions, types
 from scfile.enums import OnConflict
@@ -61,7 +60,7 @@ def destination(
 
     path = Path(output or source.parent)
 
-    if path.suffix == suffix:
+    if not path.is_dir() and path.suffix.lower() == suffix:
         dest = path
     else:
         dest = path / f"{source.stem}{suffix}"
@@ -92,15 +91,19 @@ def stage(
 ) -> Generator[Path]:
     """Isolate unfinished operation output."""
 
-    fd, name = mkstemp(
-        dir=output.parent,
-        prefix=f".{output.name}.",
-        suffix=".tmp",
-    )
-    tmp = Path(name)
+    for _ in range(128):
+        tmp = output.parent / f".{output.name}.{os.urandom(6).hex()}.tmp"
+        try:
+            tmp.touch(exist_ok=False)
+            break
+
+        except FileExistsError:
+            continue
+
+    else:
+        raise FileExistsError(f"Could not create temporary output for '{output}'")
 
     try:
-        os.close(fd)
         yield tmp
         if output.exists():
             output.chmod(output.stat().st_mode | stat.S_IWRITE)

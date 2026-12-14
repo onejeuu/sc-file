@@ -1,4 +1,3 @@
-import os
 import traceback
 from collections.abc import Iterator
 from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
@@ -7,6 +6,7 @@ from pathlib import Path
 from typing import ClassVar
 
 from scfile import exceptions
+from scfile.app.consts import DEFAULT_WORKERS, MAX_WORKERS
 from scfile.app.enums import TaskKind
 from scfile.app.events import TaskError, TaskEvent, TaskItem, TaskItemFailure, TaskStarted
 from scfile.app.mapcache import options_for_path
@@ -19,7 +19,13 @@ from .base import Task, TaskContext
 
 
 type MapCacheRegion = tuple[mapcache.Region, list[Path]]
-_MERGE_FUNCTION = mapcache.merge
+
+_worker_resources: Resources
+
+
+def _init_merge_process(options: Options) -> None:
+    global _worker_resources
+    _worker_resources = Resources({mappings.RESOURCE_KEY: mappings.build(options.mca_mappings)})
 
 
 def _merge_process(
@@ -27,8 +33,7 @@ def _merge_process(
     output: Path,
     options: Options,
 ) -> mapcache.MergeResult:
-    resources = Resources({mappings.RESOURCE_KEY: mappings.build(options.mca_mappings)})
-    return mapcache.merge(region[0], region[1], output, options, resources=resources)
+    return mapcache.merge(region[0], region[1], output, options, resources=_worker_resources)
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,11 +105,13 @@ class MapCacheTask(Task):
             yield TaskError(exceptions.RegionError("No valid regions found.", location=str(self.source)))
             return
 
-        resources = Resources({mappings.RESOURCE_KEY: mappings.build(options.mca_mappings)})
         output.mkdir(parents=True, exist_ok=True)
 
         regions = list(mapping.items())
-        if len(regions) == 1 or mapcache.merge is not _MERGE_FUNCTION:
+        workers = min(self.workers if self.workers is not None else DEFAULT_WORKERS, MAX_WORKERS, len(regions))
+
+        if workers <= 1:
+            resources = Resources({mappings.RESOURCE_KEY: mappings.build(options.mca_mappings)})
             for region in regions:
                 if context.stopped:
                     break
@@ -115,8 +122,11 @@ class MapCacheTask(Task):
 
             return
 
-        workers = min(self.workers or os.cpu_count() or 4, len(regions))
-        with ProcessPoolExecutor(max_workers=workers) as executor:
+        with ProcessPoolExecutor(
+            max_workers=workers,
+            initializer=_init_merge_process,
+            initargs=(options,),
+        ) as executor:
             pending: dict[Future[mapcache.MergeResult], MapCacheRegion] = {
                 executor.submit(_merge_process, region, output, options): region for region in regions
             }

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterator
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -25,5 +26,8 @@ def qapp(tmp_path_factory: pytest.TempPathFactory) -> Iterator[QApplication]:
     app = QApplication.instance()
     if not isinstance(app, QApplication):
         app = QApplication([])
-    yield app
-    app.processEvents()
+    home = tmp_path_factory.mktemp("home")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(Path, "home", classmethod(lambda cls: home))
+        yield app
+        app.processEvents()

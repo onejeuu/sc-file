@@ -4,7 +4,8 @@ from pathlib import Path
 from typing import Optional
 
 from scfile import exceptions, types
-from scfile.content import BaseContent, TextureContent
+from scfile.content import BaseContent, RegionContent, TextureContent
+from scfile.convert.regions import Region
 from scfile.core import Decoder, Encoder, Resources
 from scfile.formats import registry
 from scfile.io import StructReader, StructWriter
@@ -55,13 +56,26 @@ def manual[
     resources = resources if resources is not None else Resources()
 
     src = paths.source(source)
-    out = paths.output(src, output, encoder.suffix(), options)
+
+    region = Region(0, 0)
+    if decoder.content_type is RegionContent:
+        region = Region.parse(src.stem.removeprefix(decoder.prefix)) or region
+
+    out = paths.output(
+        src.with_stem(f"{encoder.prefix}{region.x}.{region.z}") if decoder.content_type is RegionContent else src,
+        output,
+        encoder.suffix(),
+        options,
+    )
 
     if out is None:
         return
 
     with decoder(src, options, resources) as dec:
         content = dec.decode()
+
+    if isinstance(content, RegionContent):
+        content.x, content.z = region
 
     if isinstance(content, TextureContent) and not content.texture.mipmap_count:
         raise exceptions.ConversionError(
@@ -122,6 +136,3 @@ def auto(
         options,
         resources,
     )
-
-
-

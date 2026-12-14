@@ -68,13 +68,12 @@ class Registry:
     def filters(
         self,
         *formats: FileFormat,
+        exportable_only: bool = True,
     ) -> frozenset[str]:
-        """Return filename filters for source formats."""
-
         selected = formats or tuple(self.decoders)
         return frozenset(
             name
             for format in selected
             for name in (format.suffix, *self.aliases.get(format, ()))
-            if format in self.decoders and self.decoders[format].exportable
+            if format in self.decoders and (not exportable_only or self.decoders[format].exportable)
         )

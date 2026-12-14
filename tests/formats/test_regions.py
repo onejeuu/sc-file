@@ -4,6 +4,8 @@ import struct
 import zlib
 from collections.abc import Sequence
 from dataclasses import dataclass
+from io import BytesIO
+from pathlib import Path
 from typing import cast
 
 import pytest
@@ -126,6 +128,38 @@ def test_mdat_extended_restores_full_chunk_data(version: int) -> None:
         assert (chunk.objects is None) is (version == 5)
         if chunk.objects is not None:
             assert chunk.objects.count == 0
+
+
+def test_mca_encoder_output_modes(tmp_path: Path) -> None:
+    options = Options(mdat_version=5, mca_mappings=_BLOCK_MAPPING)
+    with formats.MdatDecoder(_mdat_region(()), options) as decoder:
+        data = decoder.decode()
+        with formats.McaEncoder(data, options) as encoder:
+            expected = encoder.to_bytes()
+            saved = tmp_path / "saved.mca"
+            encoder.save(saved, close=False)
+            encoder.export(tmp_path / "exported", close=False)
+            assert saved.read_bytes() == expected
+            assert (tmp_path / "exported.mca").read_bytes() == expected
+
+        output = tmp_path / "direct.mca"
+        with formats.McaEncoder(data, options, output=output) as encoder:
+            assert encoder.to_bytes() == expected
+        assert output.read_bytes() == expected
+
+        prefix = b"prefix"
+        stream = BytesIO(prefix)
+        stream.seek(len(prefix))
+        with formats.McaEncoder(data, options, output=stream) as encoder:
+            encoder.encode()
+            assert stream.tell() == len(prefix) + len(expected)
+            assert encoder.to_bytes() == prefix + expected
+
+        path = tmp_path / "append.mca"
+        path.write_bytes(prefix)
+        with formats.McaEncoder(data, options, output=path.open("ab+")) as encoder:
+            encoder.encode()
+            assert encoder.to_bytes() == prefix + expected
 
 
 def _convert(

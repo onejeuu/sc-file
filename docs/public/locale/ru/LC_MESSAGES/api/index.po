@@ -1,0 +1,12 @@
+#
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "📖 Library"
+msgstr "📖 Библиотека"
+
+msgid "API Reference"
+msgstr "Справочник API"

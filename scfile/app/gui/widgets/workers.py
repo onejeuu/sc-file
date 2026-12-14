@@ -1,11 +1,13 @@
 from PySide6.QtGui import QValidator
 from PySide6.QtWidgets import QSpinBox
 
+from scfile.app.consts import MAX_WORKERS
+
 
 class WorkersSpinBox(QSpinBox):
     def __init__(self):
         super().__init__()
-        self.setRange(1, 99)
+        self.setRange(1, MAX_WORKERS)
         self.setKeyboardTracking(False)
 
     def validate(self, text: str, pos: int):
@@ -15,4 +17,4 @@ class WorkersSpinBox(QSpinBox):
         return state, text, pos
 
     def valueFromText(self, text: str) -> int:
-        return max(1, min(99, int(text))) if text else 1
+        return max(1, min(MAX_WORKERS, int(text))) if text else 1

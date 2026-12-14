@@ -1,9 +1,8 @@
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QSlider, QSpinBox, QVBoxLayout, QWidget
 
-from scfile import exceptions
 from scfile.app.events import TaskItem, TaskItemFailure, TaskProgress, TaskStarted, TaskSummary
 from scfile.app.game import GameRegion, GameRoot
 from scfile.app.gui import strings
@@ -17,31 +16,38 @@ from scfile.app.gui.widgets.path import PathField
 from scfile.app.gui.widgets.progress import ProgressButton
 from scfile.app.gui.widgets.tiles import MapTilesEncodingWidget
 from scfile.app.gui.widgets.warnings import WarningsWidget
+from scfile.app.gui.workers.maptiles import MapTilesScanner
 from scfile.app.tasks.maptiles import MapTilesImage, MapTilesTask
 from scfile.convert import maptiles
-from scfile.convert.regions import Size
+from scfile.convert.regions import Bounds, Size
 from scfile.options import Options
 
 
-IGNORED_MAP_SUFFIXES = ("textures", "sound", "overlay")
 REGION_NAMES = {"ru": "Russian", "en": "English", "es": "Spanish", "fr": "French", "ko": "Korean"}
 PNG_WARNING_COMPRESSION = 7
 PNG_WARNING_TILES = 20
 
 
 class MapTilesTab(QWidget):
+    error = Signal(object)
+
     def __init__(self, tasks: TaskManager, settings: Settings):
         super().__init__()
         self.tasks = tasks
         self.settings = settings
         self.source_touched = False
         self.output_touched = False
+        self._scan_output = ""
         self.running = False
         self.game: GameRoot | None = None
         self.tiles: maptiles.Tiles = {}
         self.image_size: Size | None = None
+        scanner = self.scanner = MapTilesScanner(self)
+        self.destroyed.connect(lambda: scanner.stop())
         self._build_ui()
 
+        self.scanner.changed.connect(self._scan_changed)
+        self.scanner.failed.connect(self.error.emit)
         self.tasks.busy_changed.connect(self._sync)
         self.tasks.reported.connect(self._report)
         self.tasks.completed.connect(self._complete)
@@ -58,11 +64,13 @@ class MapTilesTab(QWidget):
         layout.addWidget(title)
 
         self.source = PathField(
-            f"{strings.get('label.maptiles.source')} (.ol)",
+            strings.get("label.maptiles.source"),
             placeholder="pda/map",
             caption=strings.get("dialog.maptiles.source"),
+            label_suffix=".ol",
         )
         self.source.changed.connect(self._edit_source)
+        self.source.reset_requested.connect(self._restore_default_source)
         self.source.text_changed.connect(self._source_changed)
 
         self.region_label = QLabel(strings.get("label.maptiles.region"))
@@ -82,6 +90,21 @@ class MapTilesTab(QWidget):
         self.encoding = MapTilesEncodingWidget()
         self.encoding.changed.connect(self._format_changed)
         self.encoding.value_changed.connect(self._sync)
+        self.scale_label = QLabel(strings.get("label.maptiles.scale"))
+        self.scale = QSlider(Qt.Orientation.Horizontal)
+        self.scale.setStyleSheet(Styles.SLIDER)
+        self.scale.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.scale.setRange(1, 100)
+        self.scale.setValue(100)
+        self.scale_value = QSpinBox()
+        self.scale_value.setStyleSheet(Styles.SPIN)
+        self.scale_value.setFixedWidth(74)
+        self.scale_value.setRange(1, 100)
+        self.scale_value.setValue(100)
+        self.scale_value.setSuffix("%")
+        self.scale.valueChanged.connect(self.scale_value.setValue)
+        self.scale_value.valueChanged.connect(self.scale.setValue)
+        self.scale_value.valueChanged.connect(self._scale_changed)
         self.output = PathField(
             strings.get("label.maptiles.output"),
             placeholder=strings.get("placeholder.path"),
@@ -111,11 +134,23 @@ class MapTilesTab(QWidget):
         source_card.setMaximumWidth(MAX_FORM_WIDTH)
         layout.addWidget(source_card)
 
+        self.resolution = QLabel()
+        self.resolution.setStyleSheet(Styles.SECONDARY)
+        self.resolution.setMinimumHeight(self.resolution.fontMetrics().height())
         self.estimate = QLabel()
         self.estimate.setStyleSheet(Styles.SECONDARY)
+        self.estimate.setMinimumHeight(self.estimate.fontMetrics().height())
         result_card = CardWidget(strings.get("label.form.output"))
         result_card.content.addWidget(self.output)
         result_card.content.addWidget(self.encoding)
+        scale_layout = QHBoxLayout()
+        scale_layout.setContentsMargins(0, 0, 0, 0)
+        scale_layout.setSpacing(10)
+        scale_layout.addWidget(self.scale_label)
+        scale_layout.addWidget(self.scale, 1)
+        scale_layout.addWidget(self.scale_value)
+        result_card.content.addLayout(scale_layout)
+        result_card.content.addWidget(self.resolution)
         result_card.content.addWidget(self.estimate)
         result_card.setMaximumWidth(MAX_FORM_WIDTH)
         layout.addWidget(result_card)
@@ -143,9 +178,15 @@ class MapTilesTab(QWidget):
         self._source_changed(self.source.value)
 
     def apply_game_root(self) -> None:
-        if self.settings.resolve_paths and self.settings.game_root is not None:
+        if not self.source.value.strip() and self.settings.resolve_paths and self.settings.game_root is not None:
             self.source.value = self.settings.game_root.as_posix()
         else:
+            self._source_changed(self.source.value)
+
+    def _restore_default_source(self) -> None:
+        if self.settings.resolve_paths and self.settings.game_root is not None:
+            self.source_touched = False
+            self.source.value = self.settings.game_root.as_posix()
             self._source_changed(self.source.value)
 
     def apply_path_resolution(self) -> None:
@@ -169,21 +210,13 @@ class MapTilesTab(QWidget):
                 return
 
         self._update_game(source)
-        self._refresh()
-        self._update_output()
-        self._sync()
+        self._refresh(discover_maps=True)
 
     def _region_changed(self, _: int) -> None:
-        if self.game is not None:
-            self._load_maps()
-        self._refresh()
-        self._update_output()
-        self._sync()
+        self._refresh(discover_maps=True)
 
     def _map_changed(self, _: int) -> None:
         self._refresh()
-        self._update_output()
-        self._sync()
 
     def _resolve_source(self, source: Path) -> Path:
         if not self.settings.resolve_paths or not source.is_dir():
@@ -232,7 +265,6 @@ class MapTilesTab(QWidget):
     def _load_game(self, game: GameRoot) -> None:
         self.game = game
         self._load_regions()
-        self._load_maps()
 
     def _load_regions(self) -> None:
         if self.game is None:
@@ -259,21 +291,18 @@ class MapTilesTab(QWidget):
         self.region_label.setEnabled(enabled)
         self.region_cursor.set(enabled, strings.get("tooltip.maptiles.region"))
 
-    def _load_maps(self) -> None:
-        if self.game is None:
-            return
-
-        names = self._map_names(self.game, self._region())
+    def _set_maps(self, names: tuple[str, ...], selected: str | None) -> None:
         fixed = self._fixed_map()
         if fixed is not None and fixed not in names:
             self._clear_maps("tooltip.maptiles.empty.map")
             return
 
-        current = fixed or self.map.currentData()
-        self.map.clear()
-        for name in names:
-            title = strings.get(f"maptiles.map.{name}", name)
-            self.map.add_named_item(name, title if title != name else None)
+        current = fixed or selected
+        if self._available_maps() != names:
+            self.map.clear()
+            for name in names:
+                title = strings.get(f"maptiles.map.{name}", name)
+                self.map.add_named_item(name, title if title != name else None)
 
         if not names:
             self._disable_maps("tooltip.maptiles.empty.map")
@@ -283,7 +312,9 @@ class MapTilesTab(QWidget):
         self.map_label.setEnabled(enabled)
         tooltip = "tooltip.maptiles.map" if enabled else "tooltip.maptiles.fixed.map"
         self.map_cursor.set(enabled, strings.get(tooltip))
-        self.map.setCurrentIndex(names.index(current) if current in names else 0)
+        index = names.index(current) if current in names else 0
+        if self.map.currentIndex() != index:
+            self.map.setCurrentIndex(index)
 
     def _clear_game(self) -> None:
         self.game = None
@@ -313,33 +344,6 @@ class MapTilesTab(QWidget):
         pda = (self.game.assets / "pda").resolve()
         return source.name if source.parent == pda else None
 
-    @staticmethod
-    def _map_names(game: GameRoot, region: GameRegion) -> tuple[str, ...]:
-        names: set[str] = set()
-
-        for layer in game.asset_layers(region):
-            folder = layer / "pda"
-            try:
-                names.update(
-                    path.name
-                    for path in folder.iterdir()
-                    if path.is_dir() and not path.name.lower().endswith(IGNORED_MAP_SUFFIXES)
-                )
-
-            except OSError:
-                continue
-
-        maps: list[str] = []
-        for name in sorted(names):
-            try:
-                if maptiles.collect(game.asset_paths(Path("pda") / name, region)):
-                    maps.append(name)
-
-            except OSError:
-                continue
-
-        return tuple(maps)
-
     def _edit_source(self, value: str) -> None:
         self.source_touched = True
         self._source_changed(value)
@@ -357,17 +361,12 @@ class MapTilesTab(QWidget):
             self.output_touched = True
         self._sync()
 
+    def _scale_changed(self, _: int) -> None:
+        self._sync()
+
     def _set_format(self, image_format: MapTilesImage) -> None:
         self.encoding.format = image_format
         self.output.default_suffix = image_format.suffix
-
-    def _sources(self) -> tuple[Path, ...]:
-        if self.game is not None:
-            name = self._map_name()
-            return self.game.asset_paths(Path("pda") / name, self._region()) if name else ()
-
-        value = self.source.value.strip()
-        return (Path(value),) if value else ()
 
     def _source_name(self) -> str | None:
         if self.game is not None:
@@ -391,7 +390,7 @@ class MapTilesTab(QWidget):
     def _submit_error(self) -> str | None:
         errors = (
             "tooltip.task.busy" if self.tasks.busy and not self.running else None,
-            "tooltip.form.invalid" if self._source_invalid() or self._output_invalid() else None,
+            "tooltip.form.invalid" if self.scanner.busy or self._source_invalid() or self._output_invalid() else None,
         )
         return next((error for error in errors if error), None)
 
@@ -399,7 +398,7 @@ class MapTilesTab(QWidget):
         suggested = self._suggested_output()
         self.output.initial_path = (suggested or self.settings.export_path).as_posix()
 
-        source_invalid = self.source_touched and self._source_invalid()
+        source_invalid = self.source_touched and not self.scanner.busy and self._source_invalid()
         source_error = strings.get("tooltip.maptiles.invalid.source") if source_invalid else None
         self.source.set_error(source_error)
 
@@ -409,15 +408,18 @@ class MapTilesTab(QWidget):
 
         output = Path(self.output.value.strip())
         warnings = (strings.get("warning.maptiles.overwrite"),) if output.is_file() else ()
+        scale_area = self.scale.value() ** 2 / 10_000
         if self.encoding.format is MapTilesImage.PNG and (
-            len(self.tiles) > PNG_WARNING_TILES or self.encoding.png_compression >= PNG_WARNING_COMPRESSION
+            len(self.tiles) * scale_area > PNG_WARNING_TILES
+            or self.encoding.png_compression * scale_area >= PNG_WARNING_COMPRESSION
         ):
             warnings += (strings.get("warning.maptiles.slow.png"),)
         self.warnings.set_messages(warnings)
         self._update_estimate()
 
         if not self.submit.running:
-            self.submit.setText(f"{strings.get('button.maptiles')} ({len(self.tiles):,})")
+            count = "..." if self.scanner.busy else f"{len(self.tiles):,}"
+            self.submit.setText(f"{strings.get('button.maptiles')} ({count})")
 
         error = self._submit_error()
         self.submit_cursor.set(self.running or error is None, strings.get(error or ""))
@@ -427,8 +429,7 @@ class MapTilesTab(QWidget):
             self.tasks.cancel()
             return
 
-        self._refresh()
-        if not self.tiles:
+        if self.scanner.busy or not self.tiles:
             return
 
         task = MapTilesTask(
@@ -436,6 +437,7 @@ class MapTilesTab(QWidget):
             Path(self.output.value.strip()),
             Options(),
             self.encoding.save,
+            self.scale.value(),
         )
         self.running = self.tasks.start(task)
         if self.running:
@@ -460,33 +462,63 @@ class MapTilesTab(QWidget):
             self.submit.finish()
             self._sync()
 
-    def _refresh(self) -> None:
-        try:
-            self.tiles = maptiles.collect(self._sources())
-        except OSError:
-            self.tiles = {}
+    def stop(self) -> None:
+        self.scanner.stop()
 
-        self.image_size = None
-        if not self.tiles:
-            return
+    def _refresh(self, discover_maps: bool = False) -> None:
+        maps = None if discover_maps else self._available_maps()
+        self._scan_output = self.output.value
+        self.scanner.refresh(
+            self.source.value.strip(),
+            self.game.root.as_posix() if self.game is not None else "",
+            self._region(),
+            self._fixed_map() or "",
+            self._map_name() or "",
+            maps,
+        )
 
-        try:
-            self.image_size = maptiles.measure(self.tiles, Options())
-        except (OSError, exceptions.ScFileException):
-            pass
+    def _available_maps(self) -> tuple[str, ...]:
+        return tuple(name for index in range(self.map.count()) if isinstance(name := self.map.itemData(index), str))
+
+    def _scan_changed(self) -> None:
+        self.tiles = self.scanner.tiles
+        self.image_size = self.scanner.image_size
+        if self.game is not None:
+            self._set_maps(self.scanner.maps, self.scanner.map_name)
+        else:
+            self._clear_maps()
+
+        if not self.scanner.busy and self.output.value == self._scan_output:
+            self._update_output()
+        self._sync()
 
     def _update_estimate(self) -> None:
-        value = self.output.value.strip()
-        image_format = MapTilesImage.parse(Path(value)) if value else None
-        if image_format is None or self.image_size is None:
+        if self.image_size is None:
+            self.resolution.clear()
             self.estimate.clear()
-            self.estimate.hide()
             return
 
-        pixels = self.image_size.width * self.image_size.height
+        bounds = Bounds.parse(self.tiles)
+        tile_size = Size(
+            self.image_size.width // (bounds.right - bounds.left + 1),
+            self.image_size.height // (bounds.bottom - bounds.top + 1),
+        )
+        image_size = bounds.size(maptiles.scale_size(tile_size, self.scale.value()))
+        self.resolution.setText(
+            strings.get("maptiles.resolution").format(
+                width=image_size.width,
+                height=image_size.height,
+            )
+        )
+        value = self.output.value.strip()
+        image_format = MapTilesImage.parse(Path(value)) if value else None
+        if image_format is None:
+            self.estimate.clear()
+            return
+
+        pixels = image_size.width * image_size.height
         lower, upper = image_format.estimate(pixels, self.encoding.value)
         lower_mb = max(1, round(lower / 1024**2))
         upper_mb = max(lower_mb, round(upper / 1024**2))
         size = str(lower_mb) if lower_mb == upper_mb else f"{lower_mb}–{upper_mb}"
         self.estimate.setText(strings.get("maptiles.estimate").format(size=size))
-        self.estimate.show()

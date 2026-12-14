@@ -24,6 +24,7 @@ class FileFormat(StrEnum):
     NBT = auto()
     OBJ = auto()
     OL = auto()
+    PACK = auto()
     PNG = auto()
     SIGN = auto()
     TEXARR = auto()

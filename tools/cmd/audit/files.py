@@ -53,7 +53,10 @@ def build(
     warnings: list[Warning] = []
     ignored = 0
     excluded = {path.casefold() for path in EXCLUDED | set(configured_excludes)}
-    filters = formats.registry.filters(*(FileFormat(format) for format in selected))
+    filters = formats.registry.filters(
+        *(FileFormat(format) for format in selected),
+        exportable_only=False,
+    )
 
     with console.status("Searching... 0 files") as status:
         updated = time.monotonic()

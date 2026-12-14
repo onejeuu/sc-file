@@ -22,6 +22,7 @@ from . import (
     sign,
     texarr,
     zip,
+    pack,
 )
 from .dds import DdsEncoder
 from .efkmodel import EfkmodelDecoder
@@ -44,6 +45,7 @@ from .png import PngEncoder
 from .sign import SignDecoder
 from .texarr import TexarrDecoder
 from .zip import ZipEncoder
+from .pack import PackDecoder
 from .registry import Registry
 
 from scfile.enums import FileFormat
@@ -62,6 +64,7 @@ registry = Registry(
         MicDecoder,
         NbtDecoder,
         OlDecoder,
+        PackDecoder,
         SignDecoder,
         TexarrDecoder,
     ),
@@ -97,6 +100,7 @@ __all__ = (
     "nbt",
     "obj",
     "ol",
+    "pack",
     "png",
     "sign",
     "texarr",
@@ -118,6 +122,7 @@ __all__ = (
     "NbtDecoder",
     "ObjEncoder",
     "OlDecoder",
+    "PackDecoder",
     "PngEncoder",
     "SignDecoder",
     "TexarrDecoder",

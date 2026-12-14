@@ -2,8 +2,17 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from PySide6.QtCore import QSignalBlocker, Qt, Signal
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QStackedWidget, QTabBar, QVBoxLayout, QWidget
+from PySide6.QtCore import QSignalBlocker, QSize, Qt, Signal
+from PySide6.QtWidgets import (
+    QButtonGroup,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from scfile import convert
 from scfile.app.game import GameRoot
@@ -18,6 +27,9 @@ from scfile.app.gui.widgets.path import PathField
 from scfile.app.gui.widgets.warnings import WarningsWidget
 from scfile.app.tasks.animate import AnimateTask
 from scfile.options import Options
+
+
+LABEL_WIDTH = 136
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,7 +52,8 @@ class AnimationForm(QWidget):
     source_changed = Signal()
     defaults_requested = Signal()
     title = ""
-    icon = ""
+    description = ""
+    formats: tuple[str, str] = ("", "")
     source: PathField
     model: PathField
     output: PathField
@@ -101,11 +114,13 @@ class AnimationForm(QWidget):
     ) -> PathField:
         file_type = suffix.removeprefix(".").upper()
         path = PathField(
-            f"{label} ({suffix})",
+            label,
             placeholder=placeholder,
             caption=caption,
             mode="open",
             file_filter=f"{file_type} (*{suffix})",
+            inline_label_width=LABEL_WIDTH,
+            label_suffix=suffix,
         )
         path.changed.connect(lambda _: self._touch_input(path))
         if default is not None:
@@ -135,12 +150,14 @@ class AnimationForm(QWidget):
 
     def add_output(self, changed: Callable[[str], None]) -> None:
         self.output = PathField(
-            f"{strings.get('label.form.output')} (.glb)",
+            strings.get("label.form.output"),
             placeholder=strings.get("placeholder.path"),
             caption=strings.get("dialog.animate.output"),
             mode="save",
             file_filter="GLB (*.glb)",
             default_suffix=".glb",
+            inline_label_width=LABEL_WIDTH,
+            label_suffix=".glb",
         )
         self.output.changed.connect(changed)
         self.result_card.content.insertWidget(0, self.output)
@@ -160,7 +177,8 @@ class AnimationForm(QWidget):
 
 class ArmsForm(AnimationForm):
     title = "mode.animate.arms"
-    icon = "hands"
+    description = "mode.animate.arms.description"
+    formats = ("MCVD", "MCSB")
 
     def __init__(self):
         super().__init__()
@@ -221,7 +239,8 @@ class ArmsForm(AnimationForm):
 
 class BodyForm(AnimationForm):
     title = "mode.animate.body"
-    icon = "body"
+    description = "mode.animate.body.description"
+    formats = ("MCAL", "MCSB")
 
     def __init__(self):
         super().__init__()
@@ -242,7 +261,6 @@ class BodyForm(AnimationForm):
         )
         self.mcal_extended = OptionWidget(
             strings.get("option.animate.body.extended"),
-            strings.get("option.animate.body.extended.hint"),
         )
         self.options.addWidget(self.mcal_extended)
         self.options_widget.show()
@@ -259,7 +277,8 @@ class BodyForm(AnimationForm):
 
 class FaceForm(AnimationForm):
     title = "mode.animate.face"
-    icon = "face"
+    description = "mode.animate.face.description"
+    formats = ("MCVD", "MCSB")
 
     def __init__(self):
         super().__init__()
@@ -288,6 +307,118 @@ class FaceForm(AnimationForm):
         )
 
 
+class ModeCard(QPushButton):
+    def __init__(self, form: AnimationForm):
+        super().__init__()
+        self.setObjectName("animateMode")
+        self.setCheckable(True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.setStyleSheet(Styles.ANIMATE_MODE_CARD)
+        self.setAccessibleName(strings.get(form.title))
+        self.setAccessibleDescription(strings.get(form.description))
+
+        layout = QVBoxLayout(self)
+        self.card_layout = layout
+        layout.setContentsMargins(12, 10, 12, 10)
+        layout.setSpacing(8)
+
+        self.title = QLabel(strings.get(form.title))
+        self.title.setObjectName("animateModeTitle")
+        self.title.setWordWrap(True)
+        self.title.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.title.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
+        self.title.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        layout.addWidget(self.title)
+
+        self.description = QLabel(strings.get(form.description))
+        self.description.setObjectName("animateModeDescription")
+        self.description.setWordWrap(True)
+        self.description.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.description.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        layout.addWidget(self.description, 1)
+
+        formats = QHBoxLayout()
+        formats.setContentsMargins(0, 0, 0, 0)
+        formats.setSpacing(6)
+        self.format_labels: list[QLabel] = []
+
+        for index, value in enumerate(form.formats):
+            if index:
+                separator = QLabel("+", self)
+                separator.setObjectName("animateModeSeparator")
+                separator.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+                formats.addWidget(separator)
+
+            label = QLabel(value, self)
+            label.setObjectName("animateModeFormat")
+            label.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+            label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            formats.addWidget(label)
+            self.format_labels.append(label)
+
+        formats.addStretch()
+        self.formats_layout = formats
+        layout.addLayout(formats)
+        self.toggled.connect(self._update_title)
+        self._update_title(self.isChecked())
+
+    def minimumSizeHint(self) -> QSize:
+        return self.card_layout.minimumSize()
+
+    def sizeHint(self) -> QSize:
+        return self.card_layout.sizeHint()
+
+    def _update_title(self, checked: bool) -> None:
+        for label in (self.title, *self.format_labels):
+            label.setProperty("checked", checked)
+            style = label.style()
+            style.unpolish(label)
+            style.polish(label)
+
+
+class ModeSelector(QWidget):
+    current_changed = Signal(int)
+
+    def __init__(self, forms: tuple[AnimationForm, ...]):
+        super().__init__()
+        self.setMaximumWidth(MAX_FORM_WIDTH)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+
+        self.group = QButtonGroup(self)
+        self.group.setExclusive(True)
+        self.group.idToggled.connect(self._on_toggled)
+        self.cards: list[ModeCard] = []
+
+        for index, form in enumerate(forms):
+            button = ModeCard(form)
+            self.group.addButton(button, index)
+            self.cards.append(button)
+            layout.addWidget(button, 1)
+
+        if self.cards:
+            self.cards[0].setChecked(True)
+
+    def count(self) -> int:
+        return len(self.cards)
+
+    def current_index(self) -> int:
+        return self.group.checkedId()
+
+    def set_current_index(self, index: int) -> None:
+        if 0 <= index < len(self.cards):
+            self.cards[index].setChecked(True)
+
+    def _on_toggled(self, index: int, checked: bool) -> None:
+        if checked:
+            self.current_changed.emit(index)
+
+
 type Form = ArmsForm | BodyForm | FaceForm
 
 
@@ -296,7 +427,7 @@ class AnimateTab(QWidget):
         super().__init__()
         self.tasks = tasks
         self.settings = settings
-        self.forms: tuple[Form, ...] = (ArmsForm(), BodyForm(), FaceForm())
+        self.forms: tuple[Form, ...] = (ArmsForm(), FaceForm(), BodyForm())
         self._build_ui()
 
         self.tasks.busy_changed.connect(self._sync)
@@ -317,15 +448,12 @@ class AnimateTab(QWidget):
         layout.setSpacing(16)
 
         self.stack = QStackedWidget()
-        header = QHBoxLayout()
-        header.setContentsMargins(0, 0, 0, 0)
-        header.setSpacing(24)
         title = QLabel(strings.get("title.animate"))
         title.setStyleSheet(Styles.TITLE)
-        header.addWidget(title, 0, Qt.AlignmentFlag.AlignTop)
+        layout.addWidget(title)
+
         self._build_modes()
-        header.addWidget(self.tabs, 1)
-        layout.addLayout(header)
+        layout.addWidget(self.modes)
         for form in self.forms:
             form.changed.connect(lambda form=form: self._inputs_changed(form))
             form.source_changed.connect(lambda form=form: self._source_changed(form))
@@ -348,16 +476,8 @@ class AnimateTab(QWidget):
         self.submit_cursor = DisabledCursor(self.submit)
 
     def _build_modes(self) -> None:
-        self.tabs = QTabBar()
-        self.tabs.setUsesScrollButtons(False)
-        self.tabs.setElideMode(Qt.TextElideMode.ElideNone)
-        self.tabs.setStyleSheet(Styles.TABS)
-        self.tabs.setCursor(Qt.CursorShape.PointingHandCursor)
-
-        for form in self.forms:
-            self.tabs.addTab(strings.get(form.title))
-
-        self.tabs.currentChanged.connect(self._change_form)
+        self.modes = ModeSelector(self.forms)
+        self.modes.current_changed.connect(self._change_form)
 
     def _change_form(self, index: int) -> None:
         self.stack.setCurrentIndex(index)
@@ -400,7 +520,8 @@ class AnimateTab(QWidget):
     def _submit_error(self) -> str | None:
         errors = (
             "tooltip.task.busy" if self.tasks.busy else None,
-            "tooltip.form.invalid" if self.form.validation_error() or self._output_invalid() else None,
+            self.form.validation_error(),
+            "tooltip.animate.invalid.output" if self._output_invalid() else None,
         )
         return next((error for error in errors if error), None)
 
@@ -456,4 +577,3 @@ class AnimateTab(QWidget):
     def _start_export(self) -> None:
         self.tasks.start(self.form.create_task(Path(self.output.value.strip())))
         self._sync()
-

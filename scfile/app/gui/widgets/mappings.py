@@ -45,7 +45,7 @@ class MappingLayersWidget(QWidget):
         self.overlays = QListWidget()
         self.overlays.setStyleSheet(Styles.SOURCES_LIST)
         self.overlays.setSelectionMode(QListWidget.SelectionMode.SingleSelection)
-        self.overlays.setMinimumHeight(36)
+        self.overlays.setMinimumHeight(0)
         self.overlays.setMaximumHeight(108)
         self.overlays.currentRowChanged.connect(self._sync_buttons)
         layout.addWidget(self.overlays)
@@ -132,7 +132,8 @@ class MappingLayersWidget(QWidget):
     def _sync_buttons(self, _: int = -1) -> None:
         row = self.overlays.currentRow()
         count = self.overlays.count()
-        self.overlays.setFixedHeight(max(36, min(count, 3) * 36))
+        self.overlays.setFixedHeight(min(count, 3) * 36)
+        self.overlays.setVisible(count > 0)
         self.remove_button.setEnabled(row >= 0)
         self.up_button.setEnabled(row > 0)
         self.down_button.setEnabled(0 <= row < count - 1)

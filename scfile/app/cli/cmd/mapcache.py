@@ -5,6 +5,7 @@ import click
 from scfile import types
 from scfile.app.cli import params
 from scfile.app.cli.console import warn
+from scfile.app.consts import MAX_WORKERS
 from scfile.app.enums import CliCommand
 from scfile.app.feedback import TaskFeedback
 from scfile.app.mapcache import load_block_mappings, supported_version_from_path, version_from_path
@@ -32,7 +33,7 @@ from scfile.options import MdatVersion, Options
 @click.option(
     "-W",
     "--workers",
-    type=int,
+    type=click.IntRange(min=0, max=MAX_WORKERS),
     default=None,
     help="Number of worker processes (default: CPU count).",
 )
