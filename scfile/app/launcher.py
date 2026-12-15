@@ -10,28 +10,6 @@ from .cli import console
 from .cli import run as run_cli
 
 
-def _prepare_streams() -> None:
-    """Make output encoding safe for status glyphs like ``✓``.
-
-    Windows consoles may use a legacy code page (for example cp1251) that
-    cannot encode the progress markers, which raises ``UnicodeEncodeError``
-    while rendering. Prefer UTF-8 and never fail on an unencodable character.
-    """
-
-    for stream in (sys.stdout, sys.stderr):
-        reconfigure = getattr(stream, "reconfigure", None)
-        if reconfigure is None:
-            continue
-
-        try:
-            reconfigure(encoding="utf-8", errors="replace")
-        except (OSError, ValueError):
-            try:
-                reconfigure(errors="replace")
-            except (OSError, ValueError, AttributeError):
-                pass
-
-
 def run_gui() -> int:  # pragma: no cover
     try:
         from .gui import application
@@ -55,11 +33,13 @@ def run_gui() -> int:  # pragma: no cover
 
 
 def main() -> Never:
-    _prepare_streams()
+    multiprocessing.freeze_support()
+
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8", errors="replace")
 
     try:
-        multiprocessing.freeze_support()
-
         args = sys.argv[1:]
         if not args:
             status = run_gui()

@@ -205,8 +205,6 @@ class GlbEncoder(ModelEncoder):
                 name=bone.name,
                 translation=bone.position.tolist(),
                 rotation=bone.quaternion.tolist(),
-                # glTF has no bone tail: keep the source offset so tools such as
-                # the Blender autorig add-on can use accurate bone lengths.
                 extras={"tail": bone.tail.tolist()},
             )
 
@@ -465,4 +463,3 @@ class GlbEncoder(ModelEncoder):
 
 def _constant_channel(values: np.ndarray) -> bool:
     return len(values) < 2 or np.array_equal(values[1:], values[:-1])
-
