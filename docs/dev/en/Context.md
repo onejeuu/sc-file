@@ -15,7 +15,7 @@ Support for historical format versions makes it possible to work with resources 
 
 Game resource research has value in its own right and does not require an immediate practical goal. Decisions about publishing research results and extending library functionality are made on a case-by-case basis.
 
-Game format specifications are based on reverse engineering and research of actual resources. They reflect the current understanding of data structure and purpose, which may change as new information becomes available. Field and structure names in the implementation may also reflect unconfirmed interpretations.
+Game format specifications are based on reverse engineering and empirical data analysis. They reflect the current understanding of data structure and purpose, which may change as new information becomes available. Field and structure names in the implementation may also reflect unconfirmed interpretations.
 
 A format may be included in a release with partial support. Being able to read a file does not mean that the purpose of all its data is known, that all data is extracted by the decoder or that it can be represented in an export. Limitations of decoding, export and availability of related resources are considered separately.
 

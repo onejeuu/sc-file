@@ -24,7 +24,6 @@
 - [Звуки, музыка и озвучка](#звуки-музыка-и-озвучка)
 - [Эффекты](#эффекты)
 - [Текстовые ресурсы](#текстовые-ресурсы)
-- [Справочник и кодекс](#справочник-и-кодекс)
 
 ## Runtime
 
@@ -67,20 +66,18 @@
 
 ### Обвесы
 
-| Ресурсы                  | Путь в `modassets/assets/`                                                                                                                                 |
-| :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Дульные устройства       | `weapons/models/attachments/barels/`                                                                                                                       |
-| Прицелы                  | `weapons/models/attachments/skope/`                                                                                                                        |
-| Рукоятки                 | `weapons/models/attachments/handgrips/`, `weapons/models/attachments/handle/`                                                                              |
-| Магазины                 | `weapons/models/attachments/natomag/`, `weapons/models/attachments/rumag/`, `weapons/models/attachments/pistolmag/`, `weapons/models/attachments/newymag/` |
-| Приклады                 | `weapons/models/attachments/butt/`, `weapons/models/attachments/sklad_priklad/`                                                                            |
-| Планки крепления         | `weapons/models/attachments/planks/`                                                                                                                       |
-| Подствольные гранатомёты | `weapons/models/attachments/launcher/`                                                                                                                     |
-| Лазерные целеуказатели   | `weapons/models/attachments/lcu/`                                                                                                                          |
-| Фонари                   | `weapons/models/attachments/flashlights/`                                                                                                                  |
-
-> [!note]
-> Обвесы также могут находиться в подкаталогах конкретного оружия внутри `weapons/models/attachments/`.
+| Ресурсы                   | Путь в `modassets/assets/`                                                                                                                                 |
+| :------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Дульные устройства        | `weapons/models/attachments/barels/`                                                                                                                       |
+| Прицелы                   | `weapons/models/attachments/skope/`                                                                                                                        |
+| Рукоятки                  | `weapons/models/attachments/handgrips/`, `weapons/models/attachments/handle/`                                                                              |
+| Магазины                  | `weapons/models/attachments/natomag/`, `weapons/models/attachments/rumag/`, `weapons/models/attachments/pistolmag/`, `weapons/models/attachments/newymag/` |
+| Приклады                  | `weapons/models/attachments/butt/`, `weapons/models/attachments/sklad_priklad/`                                                                            |
+| Планки крепления          | `weapons/models/attachments/planks/`                                                                                                                       |
+| Подствольные гранатомёты  | `weapons/models/attachments/launcher/`                                                                                                                     |
+| Лазерные целеуказатели    | `weapons/models/attachments/lcu/`                                                                                                                          |
+| Фонари                    | `weapons/models/attachments/flashlights/`                                                                                                                  |
+| Обвесы конкретного оружия | `weapons/models/attachments/<weapon>/`                                                                                                                     |
 
 ## Броня и экипировка
 
@@ -240,7 +237,7 @@
 > Объекты одной категории могут встречаться как в специализированных подкаталогах `blocks/`, так и в `la/` и `decors/`.
 > Модели объектов могут иметь несколько уровней детализации (LOD), обозначенных суффиксами `_lod1`, `_lod2` и т. д.
 
-### Каталог `la/`
+### Level Art
 
 | Ресурсы                               | Путь в `modassets/assets/`                                                                                                                                                          |
 | :------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -373,27 +370,18 @@
 
 ## Текстовые ресурсы
 
-| Ресурсы                                  | Путь в `modassets/assets/`                   |
-| :--------------------------------------- | :------------------------------------------- |
-| Файлы локализации игры                   | `stalker/lang/`                              |
-| Файлы локализации интерфейса             | `gloomycore/lang/`                           |
-| Субтитры NPC                             | `customnpcs/subtitles/`, `customnpcs/music/` |
-| Субтитры аудиодневников и других записей | `stalker/subtitles/`                         |
-| Субтитры видеоматериалов                 | `stalkerguide/video/`                        |
+| Ресурсы                                  | Путь в `modassets/assets/`                    |
+| :--------------------------------------- | :-------------------------------------------- |
+| Файлы локализации игры                   | `stalker/lang/`                               |
+| Файлы локализации интерфейса             | `gloomycore/lang/`                            |
+| Субтитры NPC                             | `customnpcs/subtitles/`, `customnpcs/music/`  |
+| Субтитры аудиодневников и других записей | `stalker/subtitles/`                          |
+| Статьи игрового справочника              | `stalkerguide/handbook/articles/`             |
+| Материалы кодекса                        | `stalkerguide/handbook/codex/`                |
+| Изображения справочника                  | `gloomycore/handbook/img/`                    |
+| Звуки справочника                        | `stalkerguide/sound/`, `stalkerguide/stream/` |
+| Видеоматериалы и субтитры                | `stalkerguide/video/`                         |
 
 > [!note]
 > Файлы `.lang` позволяют найти ключ локализации по игровому названию и использовать его для поиска связанных ресурсов.
-> Альтернативные файлы локализации могут находиться в `_jurisdiction/<jurisdiction>/`.
-
-## Справочник и кодекс
-
-| Ресурсы                     | Путь в `modassets/assets/`                    |
-| :-------------------------- | :-------------------------------------------- |
-| Статьи игрового справочника | `stalkerguide/handbook/articles/`             |
-| Материалы кодекса           | `stalkerguide/handbook/codex/`                |
-| Изображения справочника     | `gloomycore/handbook/img/`                    |
-| Звуки справочника           | `stalkerguide/sound/`, `stalkerguide/stream/` |
-| Видеоматериалы              | `stalkerguide/video/`                         |
-
-> [!note]
 > Статьи справочника и записи кодекса представлены файлами `.md`, рядом с которыми могут находиться изображения и звуковые ресурсы.

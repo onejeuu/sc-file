@@ -24,7 +24,6 @@ The purpose and relationships of formats are described in [Game Formats](Game%20
 - [Sound, Music and Voice-over](#sound-music-and-voice-over)
 - [Effects](#effects)
 - [Text Resources](#text-resources)
-- [Handbook and Codex](#handbook-and-codex)
 
 ## Runtime
 
@@ -78,9 +77,7 @@ The purpose and relationships of formats are described in [Game Formats](Game%20
 | Underbarrel grenade launchers | `weapons/models/attachments/launcher/`                                                                                                                     |
 | Laser sights                  | `weapons/models/attachments/lcu/`                                                                                                                          |
 | Flashlights                   | `weapons/models/attachments/flashlights/`                                                                                                                  |
-
-> [!note]
-> Attachments may also be located in subdirectories for specific weapons within `weapons/models/attachments/`.
+| Weapon specific attachments   | `weapons/models/attachments/<weapon>/`                                                                                                                     |
 
 ## Armor and Equipment
 
@@ -240,7 +237,7 @@ The purpose and relationships of formats are described in [Game Formats](Game%20
 > Objects of the same category may be found in specialized `blocks/` subdirectories as well as in `la/` and `decors/`.
 > Object models may have multiple levels of detail (LOD), indicated by suffixes `_lod1`, `_lod2` and so on.
 
-### `la/` Directory
+### Level Art
 
 | Resources                           | Path in `modassets/assets/`                                                                                                                                                         |
 | :---------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -373,27 +370,18 @@ The purpose and relationships of formats are described in [Game Formats](Game%20
 
 ## Text Resources
 
-| Resources                                     | Path in `modassets/assets/`                  |
-| :-------------------------------------------- | :------------------------------------------- |
-| Game localization files                       | `stalker/lang/`                              |
-| UI localization files                         | `gloomycore/lang/`                           |
-| NPC subtitles                                 | `customnpcs/subtitles/`, `customnpcs/music/` |
-| Subtitles for audio logs and other recordings | `stalker/subtitles/`                         |
-| Video subtitles                               | `stalkerguide/video/`                        |
+| Resources                                     | Path in `modassets/assets/`                   |
+| :-------------------------------------------- | :-------------------------------------------- |
+| Game localization files                       | `stalker/lang/`                               |
+| UI localization files                         | `gloomycore/lang/`                            |
+| NPC subtitles                                 | `customnpcs/subtitles/`, `customnpcs/music/`  |
+| Subtitles for audio logs and other recordings | `stalker/subtitles/`                          |
+| Game handbook articles                        | `stalkerguide/handbook/articles/`             |
+| Codex content                                 | `stalkerguide/handbook/codex/`                |
+| Handbook images                               | `gloomycore/handbook/img/`                    |
+| Handbook sounds                               | `stalkerguide/sound/`, `stalkerguide/stream/` |
+| Videos and subtitles                          | `stalkerguide/video/`                         |
 
 > [!note]
-> `.lang` files make it possible to find a localization key by its in-game name and use it to search for related resources.
-> Alternative localization files may be located in `_jurisdiction/<jurisdiction>/`.
-
-## Handbook and Codex
-
-| Resources              | Path in `modassets/assets/`                   |
-| :--------------------- | :-------------------------------------------- |
-| Game handbook articles | `stalkerguide/handbook/articles/`             |
-| Codex content          | `stalkerguide/handbook/codex/`                |
-| Handbook images        | `gloomycore/handbook/img/`                    |
-| Handbook sounds        | `stalkerguide/sound/`, `stalkerguide/stream/` |
-| Videos                 | `stalkerguide/video/`                         |
-
-> [!note]
+> `.lang` files make it possible to find a localization key by its in game name and use it to search for related resources.
 > Handbook articles and codex entries are stored as `.md` files, which may have images and sound resources alongside them.

@@ -2,6 +2,25 @@
 
 🇬🇧 **English** | 🇷🇺 [Русский](README-RU.md)
 
+## Documentation
+
+### Project Documentation
+
+- 📖 [Context](dev/en/Context.md): project purpose and scope, principles of game data research and scfile development
+- 📖 [Game Assets](dev/en/Game%20Assets.md): organisation and storage of game resources, and how they are accessed.
+- 📖 [Game Formats](dev/en/Game%20Formats.md): purpose of game formats, relationships between them, and specifics of data representation and export.
+- 📖 [Assets Catalog](dev/en/Assets%20Catalog.md): game resource locations by category.
+- 📖 [Glossary](dev/en/Glossary.md): library, application and game data terminology.
+
+### Public Documentation
+
+Documentation on using the application and library is available on [Read the Docs](https://sc-file.readthedocs.io/).
+
+- 📁 [`public/`](public/): Sphinx sources and configuration.
+  - 📁 [`locale/ru/LC_MESSAGES/`](public/locale/ru/LC_MESSAGES/): Russian translations.
+  - ⚙ [`conf.py`](public/conf.py): Sphinx configuration.
+- 🐍 [`scripts/docs.py`](../scripts/docs.py): install, preview, build and translation commands.
+
 ## Repository Structure
 
 - 📁 [`scfile/`](../scfile/): library and application source code.
@@ -36,25 +55,6 @@
 - 📁 [`.github/workflows/`](../.github/workflows/): CI/CD configurations.
 - ⚙ [`pyproject.toml`](../pyproject.toml): package metadata, dependencies and Python tool configuration.
 - 📖 [`README.md`](../README.md), 📖 [`README-RU.md`](../README-RU.md): project description in English and Russian.
-
-## Documentation
-
-### Project Documentation
-
-- 📖 [Context](dev/en/Context.md): project purpose and scope, principles of game data research and scfile development
-- 📖 [Game Assets](dev/en/Game%20Assets.md): organisation and storage of game resources, and how they are accessed.
-- 📖 [Game Formats](dev/en/Game%20Formats.md): purpose of game formats, relationships between them, and specifics of data representation and export.
-- 📖 [Assets Catalog](dev/en/Assets%20Catalog.md): game resource locations by category.
-- 📖 [Glossary](dev/en/Glossary.md): library, application and game data terminology.
-
-### Public Documentation
-
-Documentation on using the application and library is available on [Read the Docs](https://sc-file.readthedocs.io/).
-
-- 📁 [`public/`](public/): Sphinx sources and configuration.
-  - 📁 [`locale/ru/LC_MESSAGES/`](public/locale/ru/LC_MESSAGES/): Russian translations.
-  - ⚙ [`conf.py`](public/conf.py): Sphinx configuration.
-- 🐍 [`scripts/docs.py`](../scripts/docs.py): install, preview, build and translation commands.
 
 ### Additional Materials
 

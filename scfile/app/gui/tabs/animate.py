@@ -176,8 +176,8 @@ class AnimationForm(QWidget):
 
 
 class ArmsForm(AnimationForm):
-    title = "mode.animate.arms"
-    description = "mode.animate.arms.description"
+    title = "animate.mode.arms"
+    description = "animate.mode.arms.hint"
     formats = ("MCVD", "MCSB")
 
     def __init__(self):
@@ -238,8 +238,8 @@ class ArmsForm(AnimationForm):
 
 
 class BodyForm(AnimationForm):
-    title = "mode.animate.body"
-    description = "mode.animate.body.description"
+    title = "animate.mode.body"
+    description = "animate.mode.body.hint"
     formats = ("MCAL", "MCSB")
 
     def __init__(self):
@@ -276,8 +276,8 @@ class BodyForm(AnimationForm):
 
 
 class FaceForm(AnimationForm):
-    title = "mode.animate.face"
-    description = "mode.animate.face.description"
+    title = "animate.mode.face"
+    description = "animate.mode.face.hint"
     formats = ("MCVD", "MCSB")
 
     def __init__(self):
