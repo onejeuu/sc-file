@@ -1,3 +1,5 @@
+import pickle
+
 from scfile import exceptions
 from scfile.enums import HandlerState
 
@@ -52,4 +54,9 @@ def test_format_errors() -> None:
 
 
 def test_merge_interrupted() -> None:
-    assert isinstance(exceptions.MergeInterrupted(), exceptions.RegionError)
+    error = exceptions.MergeInterrupted()
+    restored = pickle.loads(pickle.dumps(error))
+
+    assert isinstance(error, exceptions.RegionError)
+    assert isinstance(restored, exceptions.RegionError)
+    assert str(restored) == "Merge interrupted."

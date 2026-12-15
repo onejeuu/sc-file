@@ -2,8 +2,9 @@ import traceback
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from threading import Event as CancelEvent
-from typing import ClassVar
+from multiprocessing import get_context
+from multiprocessing.synchronize import Event as CancelEvent
+from typing import ClassVar, Protocol
 
 from scfile.app.enums import TaskKind
 from scfile.app.events import TaskError, TaskEvent, TaskProgress, TaskStatus, TaskSummary
@@ -12,12 +13,17 @@ from scfile.app.events import TaskError, TaskEvent, TaskProgress, TaskStatus, Ta
 type Reporter = Callable[[TaskEvent], None]
 
 
+class CancellationSignal(Protocol):
+    def is_set(self) -> bool: ...
+    def set(self) -> None: ...
+
+
 def _ignore(_: TaskEvent) -> None: ...
 
 
 @dataclass(slots=True)
 class TaskContext:
-    cancelled: CancelEvent = field(default_factory=CancelEvent)
+    cancelled: CancelEvent = field(default_factory=get_context("spawn").Event)
     _report: Reporter = field(default=_ignore, repr=False)
 
     @property

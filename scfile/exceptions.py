@@ -296,4 +296,4 @@ class MergeInterrupted(RegionError):
     """Raised when region merge is interrupted by user."""
 
     def __init__(self) -> None:
-        super().__init__(message="Merge interrupted.")
+        super().__init__("Operation interrupted.")

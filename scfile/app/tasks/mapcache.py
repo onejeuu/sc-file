@@ -1,7 +1,9 @@
 import traceback
-from collections.abc import Iterator
-from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from functools import partial
+from itertools import batched
+from multiprocessing import get_context
 from pathlib import Path
 from typing import ClassVar
 
@@ -15,25 +17,64 @@ from scfile.core import Resources
 from scfile.formats.mca import mappings
 from scfile.options import Options
 
-from .base import Task, TaskContext
+from .base import CancellationSignal, Task, TaskContext
+from .parallel import parallel
 
 
 type MapCacheRegion = tuple[mapcache.Region, list[Path]]
-
-_worker_resources: Resources
-
-
-def _init_merge_process(options: Options) -> None:
-    global _worker_resources
-    _worker_resources = Resources({mappings.RESOURCE_KEY: mappings.build(options.mca_mappings)})
+type MapCacheResult = TaskItem | TaskItemFailure
 
 
-def _merge_process(
+def _merge_region(
     region: MapCacheRegion,
     output: Path,
     options: Options,
-) -> mapcache.MergeResult:
-    return mapcache.merge(region[0], region[1], output, options, resources=_worker_resources)
+    cancelled: Callable[[], bool],
+    resources: Resources,
+) -> MapCacheResult | None:
+    key, paths = region
+    source = f"({key.x}, {key.z})"
+
+    try:
+        filename, chunks = mapcache.merge(key, paths, output, options, cancelled, resources)
+        return TaskItem(
+            output=output / filename,
+            detail=f"Merged {chunks} chunks",
+        )
+
+    except exceptions.MergeInterrupted:
+        return None
+
+    except exceptions.ScFileException as error:
+        return TaskItemFailure(error.location or source, error)
+
+    except OSError as error:
+        return TaskItemFailure(str(error.filename or source), error)
+
+    except Exception as error:
+        return TaskItemFailure(source, error, traceback.format_exc())
+
+
+def _merge_batch(
+    regions: tuple[MapCacheRegion, ...],
+    output: Path,
+    options: Options,
+    cancelled: CancellationSignal,
+) -> tuple[MapCacheResult, ...]:
+    if cancelled.is_set():
+        return ()
+
+    resources = Resources({mappings.RESOURCE_KEY: mappings.build(options.mca_mappings)})
+    results: list[MapCacheResult] = []
+    for region in regions:
+        if cancelled.is_set():
+            break
+
+        result = _merge_region(region, output, options, cancelled.is_set, resources)
+        if result is not None:
+            results.append(result)
+
+    return tuple(results)
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,43 +85,6 @@ class MapCacheTask(Task):
     output: Path | None
     options: Options
     workers: int | None = None
-
-    def _merge(
-        self,
-        region: MapCacheRegion,
-        context: TaskContext,
-        options: Options | None = None,
-        resources: Resources | None = None,
-    ) -> TaskItem | TaskItemFailure | None:
-        key, paths = region
-        output = self.output or self.source.with_name(f"{self.source.name}_mca")
-        source = f"({key.x}, {key.z})"
-
-        try:
-            filename, chunks = mapcache.merge(
-                key,
-                paths,
-                output,
-                options if options is not None else self.options,
-                context.cancelled.is_set,
-                resources,
-            )
-            return TaskItem(
-                output=output / filename,
-                detail=f"Merged {chunks} chunks",
-            )
-
-        except exceptions.MergeInterrupted:
-            return None
-
-        except exceptions.ScFileException as error:
-            return TaskItemFailure(error.location or source, error)
-
-        except OSError as error:
-            return TaskItemFailure(str(error.filename or source), error)
-
-        except Exception as error:
-            return TaskItemFailure(source, error, traceback.format_exc())
 
     def run(
         self,
@@ -96,6 +100,9 @@ class MapCacheTask(Task):
         for error in result.errors:
             yield TaskError(error, source=error.filename)
 
+        if context.stopped:
+            return
+
         if not result.paths:
             if not result.errors:
                 yield TaskError(exceptions.RegionError("No MDAT files found.", location=str(self.source)))
@@ -107,58 +114,45 @@ class MapCacheTask(Task):
 
         output.mkdir(parents=True, exist_ok=True)
 
-        regions = list(mapping.items())
-        workers = min(self.workers if self.workers is not None else DEFAULT_WORKERS, MAX_WORKERS, len(regions))
+        regions = tuple(mapping.items())
+        requested_workers = self.workers if self.workers is not None else DEFAULT_WORKERS
+        workers = min(requested_workers, MAX_WORKERS, len(regions))
 
         if workers <= 1:
             resources = Resources({mappings.RESOURCE_KEY: mappings.build(options.mca_mappings)})
-            for region in regions:
-                if context.stopped:
-                    break
-
-                result = self._merge(region, context, options, resources)
+            operation = partial(
+                _merge_region,
+                output=output,
+                options=options,
+                cancelled=context.cancelled.is_set,
+                resources=resources,
+            )
+            for result in parallel(regions, operation, context, workers=workers):
                 if result is not None:
                     yield result
-
             return
 
-        with ProcessPoolExecutor(
-            max_workers=workers,
-            initializer=_init_merge_process,
-            initargs=(options,),
-        ) as executor:
-            pending: dict[Future[mapcache.MergeResult], MapCacheRegion] = {
-                executor.submit(_merge_process, region, output, options): region for region in regions
-            }
+        # Reuse mapping resources for two regions while keeping at least one batch per worker.
+        batch_size = min(2, len(regions) // workers)
+        with get_context("spawn").Manager() as manager:
+            cancelled = manager.Event()
+            operation = partial(
+                _merge_batch,
+                output=output,
+                options=options,
+                cancelled=cancelled,
+            )
 
-            while pending and not context.stopped:
-                done, _ = wait(pending, return_when=FIRST_COMPLETED)
+            results = parallel(
+                batched(regions, batch_size),
+                operation,
+                context,
+                workers=workers,
+                cancelled=cancelled,
+            )
 
-                for future in done:
-                    region = pending.pop(future)
-                    try:
-                        result = future.result()
-                        yield TaskItem(
-                            output=output / result.filename,
-                            detail=f"Merged {result.chunks} chunks",
-                        )
-
-                    except exceptions.MergeInterrupted:
-                        continue
-
-                    except exceptions.ScFileException as error:
-                        yield TaskItemFailure(error.location or f"({region[0].x}, {region[0].z})", error)
-
-                    except OSError as error:
-                        yield TaskItemFailure(str(error.filename or region[0]), error)
-
-                    except Exception as error:
-                        yield TaskItemFailure(
-                            f"({region[0].x}, {region[0].z})",
-                            error,
-                            traceback.format_exc(),
-                        )
-
-            if context.stopped:
-                for future in pending:
-                    future.cancel()
+            for result in results:
+                if isinstance(result, TaskError):
+                    yield result
+                else:
+                    yield from result

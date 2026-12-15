@@ -128,6 +128,9 @@ def merge(
                 region.chunks.append(chunk)
                 seen.add(chunk.index)
 
+    if cancelled and cancelled():
+        raise exceptions.MergeInterrupted()
+
     region.x, region.z = key
     filename = f"{encoder.prefix}{region.x}.{region.z}{encoder.suffix()}"
     target = output / filename
@@ -135,6 +138,9 @@ def merge(
     with paths.stage(target) as temporary:
         with encoder(region, options, output=temporary, resources=resources) as mca:
             mca.encode()
+
+        if cancelled and cancelled():
+            raise exceptions.MergeInterrupted()
 
         if options.mca_backup and target.exists():
             backup_path = target.with_suffix(f"{encoder.suffix()}{BACKUP_SUFFIX}")

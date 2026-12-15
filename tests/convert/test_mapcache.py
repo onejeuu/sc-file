@@ -48,6 +48,43 @@ def test_merge_cancel(tmp_path: Path) -> None:
         merge(Region(0, 0), [tmp_path / "r.0.0.mdat"], tmp_path, Options(), lambda: True)
 
 
+def test_merge_cancel_before_publish(tmp_path: Path, monkeypatch) -> None:
+    class Encoder:
+        prefix = "r."
+
+        def __init__(self, content, options, *, output, resources) -> None:
+            self.output = output
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def encode(self) -> None:
+            self.output.write_bytes(b"partial")
+
+        @staticmethod
+        def suffix() -> str:
+            return ".mca"
+
+    monkeypatch.setattr("scfile.convert.mapcache.formats.McaEncoder", Encoder)
+    target = tmp_path / "r.0.0.mca"
+    target.write_bytes(b"previous")
+    checks = 0
+
+    def cancelled() -> bool:
+        nonlocal checks
+        checks += 1
+        return checks == 2
+
+    with pytest.raises(exceptions.MergeInterrupted):
+        merge(Region(0, 0), [], tmp_path, Options(mca_backup=False), cancelled)
+
+    assert target.read_bytes() == b"previous"
+    assert not list(tmp_path.glob(".*.tmp"))
+
+
 def test_merge_backup(tmp_path: Path) -> None:
     source = ASSETS / "formats/region/source/r.0.0.mdat"
     target = tmp_path / "r.0.0.mca"

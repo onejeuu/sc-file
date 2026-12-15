@@ -1,10 +1,15 @@
 from pathlib import Path
+from shutil import copyfile
+from threading import Event
+
+from tests.fixtures import ASSETS
 
 from scfile import exceptions
-from scfile.app.events import TaskError, TaskItem, TaskItemFailure
+from scfile.app.events import TaskError, TaskEvent, TaskItem, TaskItemFailure, TaskStarted
 from scfile.app.tasks import TaskContext, execute
-from scfile.app.tasks.mapcache import MapCacheTask
+from scfile.app.tasks.mapcache import MapCacheTask, _merge_batch, _merge_region
 from scfile.convert import mapcache
+from scfile.core import Resources
 from scfile.options import Options
 
 
@@ -56,22 +61,25 @@ def test_merge_error(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_merge_errors(tmp_path: Path, monkeypatch) -> None:
-    task = MapCacheTask(tmp_path, None, Options())
     region = (mapcache.Region(0, 0), [tmp_path / "reg.0.0.mdat"])
     context = TaskContext()
+    resources = Resources()
+
+    def merge_region():
+        return _merge_region(region, tmp_path, Options(), context.cancelled.is_set, resources)
 
     monkeypatch.setattr(
         "scfile.app.tasks.mapcache.mapcache.merge",
         lambda *args, **kwargs: (_ for _ in ()).throw(exceptions.MergeInterrupted()),
     )
-    assert task._merge(region, context) is None
+    assert merge_region() is None
 
     expected = exceptions.RegionError("broken", location="source")
     monkeypatch.setattr(
         "scfile.app.tasks.mapcache.mapcache.merge",
         lambda *args, **kwargs: (_ for _ in ()).throw(expected),
     )
-    failure = task._merge(region, context)
+    failure = merge_region()
     assert isinstance(failure, TaskItemFailure)
     assert failure.source == "source"
 
@@ -79,23 +87,43 @@ def test_merge_errors(tmp_path: Path, monkeypatch) -> None:
         "scfile.app.tasks.mapcache.mapcache.merge",
         lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError()),
     )
-    failure = task._merge(region, context)
+    failure = merge_region()
     assert isinstance(failure, TaskItemFailure)
     assert failure.traceback is not None
 
 
 def test_merge_result(tmp_path: Path, monkeypatch) -> None:
     output = tmp_path / "output"
-    task = MapCacheTask(tmp_path, output, Options())
     region = (mapcache.Region(-8, 6), [tmp_path / "r.-8.6.mdat"])
     filename = "r.-8.6.mca"
     monkeypatch.setattr(mapcache, "merge", lambda *args: (filename, 1024))
 
-    result = task._merge(region, TaskContext())
+    result = _merge_region(region, output, Options(), lambda: False, Resources())
 
     assert isinstance(result, TaskItem)
     assert result.source is None
     assert result.output == output / filename
+
+
+def test_merge_batch_stops_after_cancellation(tmp_path: Path, monkeypatch) -> None:
+    cancelled = Event()
+    regions = tuple(
+        (mapcache.Region(index, 0), [tmp_path / f"r.{index}.0.mdat"])
+        for index in range(3)
+    )
+    processed: list[mapcache.Region] = []
+
+    def merge(key: mapcache.Region, *args: object) -> tuple[str, int]:
+        processed.append(key)
+        cancelled.set()
+        return f"r.{key.x}.{key.z}.mca", 1
+
+    monkeypatch.setattr(mapcache, "merge", merge)
+
+    result = _merge_batch(regions, tmp_path, Options(), cancelled)
+
+    assert len(result) == 1
+    assert processed == [regions[0][0]]
 
 
 def test_scan_error(tmp_path: Path, monkeypatch) -> None:
@@ -107,3 +135,82 @@ def test_scan_error(tmp_path: Path, monkeypatch) -> None:
     assert isinstance(events[1], TaskError)
     assert events[1].source == str(tmp_path)
 
+
+def test_cancel_during_scan(tmp_path: Path, monkeypatch) -> None:
+    context = TaskContext()
+
+    def scan(*args):
+        context.stop()
+        return mapcache.ScanResult([], [])
+
+    monkeypatch.setattr(mapcache, "scan", scan)
+
+    events = list(MapCacheTask(tmp_path, None, Options()).run(context))
+
+    assert len(events) == 1
+    assert isinstance(events[0], TaskStarted)
+
+
+def test_parallel_merge(tmp_path: Path) -> None:
+    source = ASSETS / "formats/region/source/r.0.0.mdat"
+    copyfile(source, tmp_path / "reg.0.0.mdat")
+    copyfile(source, tmp_path / "reg.1.0.mdat")
+    output = tmp_path / "output"
+
+    events = []
+    summary = execute(
+        MapCacheTask(tmp_path, output, Options(mdat_version=5), workers=2),
+        events.append,
+    )
+
+    items = [event for event in events if isinstance(event, TaskItem)]
+    assert len(items) == 2
+    assert {item.output for item in items} == {output / "r.0.0.mca", output / "r.1.0.mca"}
+    assert all(
+        item.output is not None and item.output.is_file()
+        for item in items
+    )
+    assert summary.files.written == 2
+
+
+def test_parallel_merge_cancel_accounts_written_regions(tmp_path: Path) -> None:
+    source = ASSETS / "formats/region/source/r.0.0.mdat"
+    for region in range(8):
+        copyfile(source, tmp_path / f"reg.{region}.0.mdat")
+
+    output = tmp_path / "output"
+    context = TaskContext()
+    events: list[TaskEvent] = []
+
+    def report(event: TaskEvent) -> None:
+        events.append(event)
+        if isinstance(event, TaskItem):
+            context.stop()
+
+    summary = execute(
+        MapCacheTask(tmp_path, output, Options(mdat_version=5), workers=2),
+        report,
+        context,
+    )
+
+    items = [event for event in events if isinstance(event, TaskItem)]
+    outputs = {item.output for item in items if item.output is not None}
+    written = set(output.glob("*.mca"))
+
+    assert summary.cancelled
+    assert summary.work.failed == 0
+    assert summary.work.completed == summary.files.written == len(written)
+    assert outputs == written
+
+
+def test_parallel_merge_errors(tmp_path: Path) -> None:
+    for region in range(2):
+        (tmp_path / f"reg.{region}.0.mdat").write_bytes(b"invalid")
+
+    events = []
+    summary = execute(MapCacheTask(tmp_path, None, Options(), workers=2), events.append)
+
+    failures = [event for event in events if isinstance(event, TaskItemFailure)]
+    assert len(failures) == 2
+    assert all(isinstance(failure.error, exceptions.ScFileException) for failure in failures)
+    assert summary.work.failed == 2

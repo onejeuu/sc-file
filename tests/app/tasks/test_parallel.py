@@ -1,9 +1,29 @@
 from collections.abc import Iterator
+from functools import partial
+from multiprocessing import get_context
 from threading import Event, Thread
+from time import sleep
+from typing import Protocol
 
 from scfile.app.events import TaskError
 from scfile.app.tasks import TaskContext
+from scfile.app.tasks.base import CancellationSignal
 from scfile.app.tasks.parallel import parallel
+
+
+class _StartedQueue(Protocol):
+    def put(self, value: int) -> None: ...
+
+
+def _wait_for_cancel(
+    value: int,
+    cancelled: CancellationSignal,
+    started: _StartedQueue,
+) -> int:
+    started.put(value)
+    while not cancelled.is_set():
+        sleep(0.01)
+    return value
 
 
 def test_synchronous() -> None:
@@ -73,13 +93,18 @@ def test_parallel_stop() -> None:
     thread = Thread(target=result.extend, args=(parallel(items(), operation, context, workers=2),))
     thread.start()
 
-    assert filled.wait(timeout=1)
-    context.stop()
-    release.set()
-    thread.join(timeout=1)
+    try:
+        assert filled.wait(timeout=1)
+        context.stop()
+        sleep(0.1)
+    finally:
+        context.stop()
+        release.set()
+        thread.join(timeout=1)
 
     assert not thread.is_alive()
     assert consumed == [0, 1, 2, 3]
+    assert set(result) == {0, 1}
 
 
 def test_parallel_stopped() -> None:
@@ -87,3 +112,43 @@ def test_parallel_stopped() -> None:
     context.stop()
 
     assert not list(parallel([1], lambda value: value, context, workers=2))
+
+
+def test_process_stop() -> None:
+    context = TaskContext()
+    filled = Event()
+    consumed: list[int] = []
+    result: list[int | TaskError] = []
+
+    def items() -> Iterator[int]:
+        for value in range(8):
+            consumed.append(value)
+            if len(consumed) == 4:
+                filled.set()
+            yield value
+
+    with get_context("spawn").Manager() as manager:
+        cancelled = manager.Event()
+        started = manager.Queue()
+        operation = partial(_wait_for_cancel, cancelled=cancelled, started=started)
+        work = parallel(
+            items(),
+            operation,
+            context,
+            workers=2,
+            cancelled=cancelled,
+        )
+        thread = Thread(target=result.extend, args=(work,))
+        thread.start()
+
+        try:
+            assert filled.wait(timeout=10)
+            started_values = {started.get(timeout=10), started.get(timeout=10)}
+        finally:
+            context.stop()
+            thread.join(timeout=10)
+
+        assert not thread.is_alive()
+
+    assert consumed == [0, 1, 2, 3]
+    assert started_values <= set(result)
