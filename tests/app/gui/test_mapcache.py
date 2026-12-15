@@ -12,6 +12,32 @@ from scfile.app.gui.threads import RequestTokens
 from scfile.app.gui.workers.mapcache import Scanner
 
 
+@pytest.mark.parametrize(
+    ("selected", "expected"),
+    ((".", "region"), ("data", "data"), ("DIM-1/region", "DIM-1/region")),
+)
+def test_world_output_resolution(qapp: QApplication, tmp_path: Path, selected: str, expected: str) -> None:
+    root = tmp_path / "world"
+    root.mkdir()
+    (root / "level.dat").touch()
+    (root / "region").mkdir(parents=True)
+    output = root / selected
+    output.mkdir(parents=True, exist_ok=True)
+
+    tab = MapCacheTab(TaskManager(), Settings(export_path=tmp_path / "export"))
+    try:
+        tab.output.value = output.as_posix()
+        tab._edit_output(tab.output.value)
+
+        assert Path(tab.output.value) == root / expected
+        assert tab.world is not None
+        assert tab.world.root == root.resolve()
+    finally:
+        tab.stop()
+        tab.deleteLater()
+        qapp.processEvents()
+
+
 def test_default_output(qapp: QApplication, tmp_path: Path) -> None:
     tab = MapCacheTab(TaskManager(), Settings(export_path=tmp_path / "export"))
     try:

@@ -266,7 +266,7 @@ class MapCacheTab(QWidget):
 
         if self.settings.resolve_paths and output.exists():
             self.world = McWorld.find(output)
-            if self.world:
+            if self.world and output.resolve() == self.world.root:
                 self.output.value = self.world.regions.as_posix()
         self._refresh()
 
