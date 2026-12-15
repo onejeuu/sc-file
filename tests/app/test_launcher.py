@@ -28,6 +28,25 @@ def test_cli(monkeypatch: pytest.MonkeyPatch) -> None:
     assert received == [["--help"]]
 
 
+def test_streams_prepared(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[dict[str, str]] = []
+
+    class Stream:
+        def reconfigure(self, **kwargs: str) -> None:
+            calls.append(kwargs)
+
+    monkeypatch.setattr(launcher.sys, "stdout", Stream())
+    monkeypatch.setattr(launcher.sys, "stderr", Stream())
+    monkeypatch.setattr(sys, "argv", ["scfile", "--help"])
+    monkeypatch.setattr(launcher, "run_cli", lambda _: 0)
+
+    with pytest.raises(SystemExit):
+        launcher.main()
+
+    assert calls and all(call["encoding"] == "utf-8" for call in calls)
+    assert all(call["errors"] == "replace" for call in calls)
+
+
 @pytest.mark.parametrize("error", [click.UsageError("bad"), click.Abort()])
 def test_error(monkeypatch: pytest.MonkeyPatch, error: Exception) -> None:
     monkeypatch.setattr(sys, "argv", ["scfile", "convert"])
