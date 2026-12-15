@@ -173,7 +173,7 @@ Install or update the package:
 🤝 Acknowledgments
 ----------------------------------------
 
-| ``kommunist2021`` · ``Art3mLapa`` · ``n1kodim`` · ``TeamDima`` · ``BoJIwEbNuK7``
+| ``kommunist2021`` · ``Art3mLapa`` · ``oarer`` · ``n1kodim`` · ``TeamDima`` · ``BoJIwEbNuK7``
 | ``IExploitableMan`` · ``tuneyadecc`` · ``Hazart``
 
 Thanks to everyone who reported issues, shared findings, or contributed ideas.

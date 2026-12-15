@@ -1,6 +1,7 @@
 import io
 import multiprocessing
 import sys
+from contextlib import suppress
 from typing import Never
 
 import click
@@ -8,6 +9,13 @@ from rich.text import Text
 
 from .cli import console
 from .cli import run as run_cli
+
+
+def _prepare_streams() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            with suppress(OSError, ValueError):
+                stream.reconfigure(encoding="utf-8", errors="replace")
 
 
 def run_gui() -> int:  # pragma: no cover
@@ -34,6 +42,7 @@ def run_gui() -> int:  # pragma: no cover
 
 def main() -> Never:
     multiprocessing.freeze_support()
+    _prepare_streams()
 
     for stream in (sys.stdout, sys.stderr):
         if isinstance(stream, io.TextIOWrapper):

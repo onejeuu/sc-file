@@ -40,6 +40,7 @@ Documentation on using the application and library is available on [Read the Doc
     - 📁 [`tasks/`](../scfile/app/tasks/): application task execution.
     - 🐍 [`launcher.py`](../scfile/app/launcher.py): application startup.
 - 📁 [`docs/`](./): project documentation and Read the Docs source files.
+- 📁 [`addons/`](../addons/): add-ons for external applications.
 - 📁 [`tests/`](../tests/): tests for the library, application and development tools.
   - 📁 [`assets/`](../tests/assets/): binary test assets.
 - 📁 [`tools/`](../tools/): development tools.

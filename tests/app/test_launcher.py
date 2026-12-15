@@ -1,3 +1,4 @@
+import io
 import sys
 
 import click
@@ -29,22 +30,23 @@ def test_cli(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_streams_prepared(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[dict[str, str]] = []
+    with (
+        io.TextIOWrapper(io.BytesIO(), encoding="cp1251") as stdout,
+        io.TextIOWrapper(io.BytesIO(), encoding="cp1251") as stderr,
+        monkeypatch.context() as m,
+    ):
+        m.setattr(sys, "stdout", stdout)
+        m.setattr(sys, "stderr", stderr)
+        m.setattr(sys, "argv", ["scfile", "--help"])
+        m.setattr(launcher, "run_cli", lambda _: 0)
 
-    class Stream:
-        def reconfigure(self, **kwargs: str) -> None:
-            calls.append(kwargs)
+        with pytest.raises(SystemExit):
+            launcher.main()
 
-    monkeypatch.setattr(launcher.sys, "stdout", Stream())
-    monkeypatch.setattr(launcher.sys, "stderr", Stream())
-    monkeypatch.setattr(sys, "argv", ["scfile", "--help"])
-    monkeypatch.setattr(launcher, "run_cli", lambda _: 0)
-
-    with pytest.raises(SystemExit):
-        launcher.main()
-
-    assert calls and all(call["encoding"] == "utf-8" for call in calls)
-    assert all(call["errors"] == "replace" for call in calls)
+        for stream in (stdout, stderr):
+            stream.write("✓")
+            stream.flush()
+            assert stream.buffer.getvalue() == "✓".encode("utf-8")
 
 
 @pytest.mark.parametrize("error", [click.UsageError("bad"), click.Abort()])

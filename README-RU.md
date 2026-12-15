@@ -10,6 +10,7 @@
 [issues]: https://github.com/onejeuu/sc-file/issues
 [releases]: https://github.com/onejeuu/sc-file/releases
 [docs]: https://sc-file.readthedocs.io/ru/latest
+[addons]: addons/
 [templates]: templates/
 [contact]: https://onejeuu.t.me
 [donate]: https://pay.cloudtips.ru/p/ecbf3144
@@ -136,6 +137,7 @@ print([bone.name for bone in model.scene.skeleton.bones])
 
 - `📚` **Документация:** [sc-file.readthedocs.io][docs]
 - `📖` **Документация проекта:** [Навигация по проекту][devdocs]
+- `🧩` **Addons:** [Аддоны для сторонних приложений][addons]
 - `❓` **Остались вопросы?** Ознакомьтесь с [FAQ][docs-faq] или [свяжитесь со мной][contact]
 - `🐛` **Нашли баг?** [Создайте issue][issues]
 - `💻` **Скачать исполняемый файл:** [Последний релиз][releases]
@@ -145,7 +147,7 @@ print([bone.name for bone in model.scene.skeleton.bones])
 
 ## 🤝 Благодарности
 
-`kommunist2021` · `Art3mLapa` · `n1kodim` · `TeamDima` · `BoJIwEbNuK7`  
+`kommunist2021` · `Art3mLapa` · `oarer` · `n1kodim` · `TeamDima` · `BoJIwEbNuK7`  
 `IExploitableMan` · `tuneyadecc` · `Hazart`
 
 Спасибо всем, кто сообщал об ошибках, делился находками или вносил идеи.
