@@ -43,14 +43,14 @@ FORMAT_GROUPS = (
         formats=(FileFormat.MIC,),
     ),
     FormatGroup(
-        name="archive",
-        label="format.archive",
+        name="texarr",
+        label="format.texarr",
         display=(".texarr",),
         formats=(FileFormat.TEXARR,),
     ),
     FormatGroup(
-        name="documents",
-        label="format.documents",
+        name="nbt",
+        label="format.nbt",
         display=("itemnames.dat", "common", "prefs", "sd*"),
         formats=(FileFormat.NBT,),
     ),
