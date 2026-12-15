@@ -1,6 +1,7 @@
 """Map cache merging operations."""
 
 import os
+import shutil
 from collections import defaultdict
 from collections.abc import Iterable
 from pathlib import Path
@@ -143,8 +144,9 @@ def merge(
             raise exceptions.MergeInterrupted()
 
         if options.mca_backup and target.exists():
-            backup_path = target.with_suffix(f"{encoder.suffix()}{BACKUP_SUFFIX}")
-            if not backup_path.exists():
-                target.rename(backup_path)
+            backup = target.with_suffix(f"{encoder.suffix()}{BACKUP_SUFFIX}")
+            if not backup.exists():
+                with paths.stage(backup) as tmp:
+                    shutil.copy2(target, tmp)
 
     return MergeResult(filename, len(region.chunks))

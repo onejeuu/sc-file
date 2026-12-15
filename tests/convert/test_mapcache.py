@@ -98,6 +98,49 @@ def test_merge_backup(tmp_path: Path) -> None:
     assert target.with_suffix(".mca.bck").read_bytes() == b"previous"
 
 
+def test_merge_backup_copy_failure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target = tmp_path / "r.0.0.mca"
+    backup = target.with_suffix(".mca.bck")
+    target.write_bytes(b"previous")
+
+    def fail_copy(_source: Path, destination: Path) -> None:
+        destination.write_bytes(b"partial")
+        raise OSError("copy failed")
+
+    monkeypatch.setattr("scfile.convert.mapcache.shutil.copy2", fail_copy)
+
+    with pytest.raises(OSError, match="copy failed"):
+        merge(Region(0, 0), [], tmp_path, Options())
+
+    assert target.read_bytes() == b"previous"
+    assert not backup.exists()
+    assert not list(tmp_path.glob(".*.tmp"))
+
+
+def test_merge_backup_preserves_original_when_mca_publish_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = tmp_path / "r.0.0.mca"
+    backup = target.with_suffix(".mca.bck")
+    target.write_bytes(b"previous")
+    replace = Path.replace
+
+    def fail_target_replace(self: Path, destination: Path) -> Path:
+        if destination == target:
+            raise OSError("publish failed")
+        return replace(self, destination)
+
+    monkeypatch.setattr(Path, "replace", fail_target_replace)
+
+    with pytest.raises(OSError, match="publish failed"):
+        merge(Region(0, 0), [], tmp_path, Options())
+
+    assert target.read_bytes() == b"previous"
+    assert backup.read_bytes() == b"previous"
+    assert not list(tmp_path.glob(".*.tmp"))
+
+
 def test_merge_without_backup(tmp_path: Path) -> None:
     source = ASSETS / "formats/region/source/r.0.0.mdat"
     target = tmp_path / "r.0.0.mca"
