@@ -19,14 +19,8 @@ import bpy
 from mathutils import Vector
 
 
-IK_SCHEMA = "scfile.ik/3"
+IK_SCHEMA = "scfile.ik/1"
 """Version of the internal rig document."""
-
-IK_SCHEMA_V1 = "scfile.ik/1"
-"""Oldest document version, still accepted by readers."""
-
-IK_SCHEMA_V2 = "scfile.ik/2"
-"""Previous document version, still accepted by readers."""
 
 
 @dataclass

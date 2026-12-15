@@ -495,7 +495,7 @@ def test_reimport_replaces_foot_controls(bpy, synthetic, tmp_path: Path) -> None
 
 
 TORSO = {
-    "schema": "scfile.ik/2",
+    "schema": "scfile.ik/1",
     "armature": "Armature",
     "pelvis": "pelvic_0",
     "chains": [
@@ -1036,7 +1036,7 @@ def test_jiggle_physics(bpy, tmp_path: Path) -> None:
     bpy.ops.object.mode_set(mode="OBJECT")
 
     document = {
-        "schema": "scfile.ik/3",
+        "schema": "scfile.ik/1",
         "armature": "Armature",
         "chains": [],
         "jiggle": [
