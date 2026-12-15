@@ -1,32 +1,54 @@
-"""Inverse kinematics rig description.
+"""Detect IK chains from an imported Blender armature.
 
-The source formats do not store IK constraints. They only provide a skeleton
-with helper bones (``*_elbow_helper``, ``*_knee_helper`` and similar). This
-module detects common limb chains from bone names and hierarchy and builds a
-portable description that can be applied by external tools, for example the
-Blender add-on shipped in ``tools/blender``.
+STALCRAFT models do not store IK constraints, only a skeleton with helper bones
+(``*_elbow_helper``, ``*_knee_helper`` and similar). This module classifies the
+bones by name and hierarchy, finds the limb, torso and jiggle chains, and builds
+the same document the rig operators consume. Everything happens inside Blender,
+using the imported armature and the ``tail`` value scfile writes to the glTF
+``extras``.
 """
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-import numpy as np
-
-from .enums import SkeletonSpace
-from .scene import ModelSkeleton, SkeletonBone
+import bpy
+from mathutils import Vector
 
 
 IK_SCHEMA = "scfile.ik/3"
-"""Version of the IK sidecar document."""
-
-IK_SCHEMA_V2 = "scfile.ik/2"
-"""Previous sidecar version, still accepted by readers."""
+"""Version of the internal rig document."""
 
 IK_SCHEMA_V1 = "scfile.ik/1"
-"""Oldest sidecar version, still accepted by readers."""
+"""Oldest document version, still accepted by readers."""
+
+IK_SCHEMA_V2 = "scfile.ik/2"
+"""Previous document version, still accepted by readers."""
+
+
+@dataclass
+class SkeletonBone:
+    """Minimal bone view used by the detector."""
+
+    name: str
+    parent_id: int = -1
+    position: Vector = field(default_factory=lambda: Vector((0.0, 0.0, 0.0)))
+    tail: Vector = field(default_factory=lambda: Vector((0.0, 0.0, 0.0)))
+
+    @property
+    def is_root(self) -> bool:
+        return self.parent_id < 0
+
+
+@dataclass
+class ModelSkeleton:
+    """Minimal skeleton view used by the detector."""
+
+    bones: list[SkeletonBone] = field(default_factory=list)
+
 
 type Vector3Tuple = tuple[float, float, float]
 
@@ -228,7 +250,7 @@ def _pelvis_name(skeleton: ModelSkeleton) -> str | None:
 
 def _spine_chain(
     skeleton: ModelSkeleton,
-    points: list[tuple[np.ndarray, np.ndarray]],
+    points: list[tuple[Vector, Vector]],
     children: dict[int, list[int]],
 ) -> IkChain | None:
     """Build a two-bone IK chain for the torso (spine + chest)."""
@@ -439,24 +461,19 @@ class IkRig:
         }
 
 
-def _vector(value: np.ndarray) -> Vector3Tuple:
+def _vector(value: Vector) -> Vector3Tuple:
     return (float(value[0]), float(value[1]), float(value[2]))
 
 
-def _global_points(skeleton: ModelSkeleton) -> list[tuple[np.ndarray, np.ndarray]]:
+def _global_points(skeleton: ModelSkeleton) -> list[tuple[Vector, Vector]]:
     """Resolve bone heads and tails to global coordinates."""
 
-    points: list[tuple[np.ndarray, np.ndarray]] = []
+    points: list[tuple[Vector, Vector]] = []
 
     for bone in skeleton.bones:
-        if bone.is_root or bone.parent_id < 0 or bone.parent_id >= len(points):
-            head = bone.position.copy()
-        else:
-            parent_head, _ = points[bone.parent_id]
-            head = parent_head + bone.position if skeleton.space is SkeletonSpace.LOCAL else bone.position.copy()
-
-        # Source formats store the tail as an offset from the head, not as an
-        # absolute position, for both local and global skeletons.
+        # Imported Blender bones already store global armature-space heads and
+        # tails as offsets, so no hierarchy walk is needed here.
+        head = bone.position.copy()
         tail = head + bone.tail
         points.append((head, tail))
 
@@ -575,7 +592,7 @@ def _pole_candidates(
 
 def _chain(
     skeleton: ModelSkeleton,
-    points: list[tuple[np.ndarray, np.ndarray]],
+    points: list[tuple[Vector, Vector]],
     children: dict[int, list[int]],
     lower_id: int,
     *,
@@ -636,7 +653,7 @@ def _chain(
 
 def _helpers(
     skeleton: ModelSkeleton,
-    points: list[tuple[np.ndarray, np.ndarray]],
+    points: list[tuple[Vector, Vector]],
 ) -> list[IkBone]:
     result: list[IkBone] = []
 
@@ -677,7 +694,7 @@ def _jiggle_name(start: str) -> str:
 
 
 def _jiggle_length(
-    points: list[tuple[np.ndarray, np.ndarray]],
+    points: list[tuple[Vector, Vector]],
     skeleton: ModelSkeleton,
     children: dict[int, list[int]],
     root_id: int,
@@ -695,7 +712,7 @@ def _jiggle_length(
             if not _is_jiggle(skeleton.bones[child_id].name):
                 continue
 
-            step = float(np.linalg.norm(points[child_id][0] - points[node_id][0]))
+            step = (points[child_id][0] - points[node_id][0]).length
             stack.append((child_id, distance + step))
 
     return longest
@@ -703,7 +720,7 @@ def _jiggle_length(
 
 def _jiggle_chains(
     skeleton: ModelSkeleton,
-    points: list[tuple[np.ndarray, np.ndarray]],
+    points: list[tuple[Vector, Vector]],
     children: dict[int, list[int]],
 ) -> list[IkJiggle]:
     """Group ``*jiggle*`` bones into secondary-motion chains.
@@ -790,7 +807,7 @@ def _branch_chain(
 
 def _mirror_pair(
     skeleton: ModelSkeleton,
-    points: list[tuple[np.ndarray, np.ndarray]],
+    points: list[tuple[Vector, Vector]],
     first: list[int],
     second: list[int],
     tolerance: float = 0.25,
@@ -806,12 +823,12 @@ def _mirror_pair(
     if abs(abs(head_a[0]) - abs(head_b[0])) > tolerance:
         return False
 
-    return float(np.linalg.norm(head_a[1:] - head_b[1:])) <= tolerance
+    return math.hypot(head_a[1] - head_b[1], head_a[2] - head_b[2]) <= tolerance
 
 
 def _geometric_chains(
     skeleton: ModelSkeleton,
-    points: list[tuple[np.ndarray, np.ndarray]],
+    points: list[tuple[Vector, Vector]],
     children: dict[int, list[int]],
 ) -> list[IkChain]:
     """Detect mirrored four-bone limbs on rigs whose bones are named ``jointN``.
@@ -855,7 +872,7 @@ def _geometric_chains(
 
 def _geometric_side(
     skeleton: ModelSkeleton,
-    points: list[tuple[np.ndarray, np.ndarray]],
+    points: list[tuple[Vector, Vector]],
     first: list[int],
     second: list[int],
 ) -> list[IkChain]:
@@ -1013,3 +1030,41 @@ def build_ik_rig(
         helpers=_helpers(skeleton, points),
         jiggle=_jiggle_chains(skeleton, points, children),
     )
+
+
+def _tail_offset(bone: bpy.types.Bone) -> Vector:
+    """Return the bone tail as an offset from its head.
+
+    scfile stores the real tail in the glTF node ``extras``. The glTF importer
+    rotates the Y-up document into Blender's Z-up space, so the stored offset is
+    converted the same way. Bones without the extra fall back to the tail the
+    importer guessed.
+    """
+
+    raw = bone.get("tail")
+
+    if raw is not None and len(raw) == 3:
+        x, y, z = (float(value) for value in raw)
+        return Vector((x, -z, y))
+
+    return bone.tail_local - bone.head_local
+
+
+def build_document(armature: bpy.types.Object, source: str = "") -> dict:
+    """Build a rig document from the imported armature in the current scene."""
+
+    bones = list(armature.data.bones)
+    indexes = {bone.name: index for index, bone in enumerate(bones)}
+    skeleton = ModelSkeleton(
+        bones=[
+            SkeletonBone(
+                name=bone.name,
+                parent_id=indexes[bone.parent.name] if bone.parent is not None else -1,
+                position=bone.head_local.copy(),
+                tail=_tail_offset(bone),
+            )
+            for bone in bones
+        ]
+    )
+
+    return build_ik_rig(skeleton, source or armature.name, armature=armature.name).to_dict()

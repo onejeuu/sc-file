@@ -1,48 +1,50 @@
-# Blender IK add-on
+# SCFile Autorig for Blender
 
-`scfile_ik.py` reads the `*.ik.json` sidecar written by `scfile` and creates
-IK constraints on an imported armature.
+Blender add-on that builds control rigs, IK chains and jiggle physics on
+armatures imported from `scfile` models. All rig data is detected directly from
+the imported skeleton, so no extra sidecar files are required.
 
-## Export the sidecar
+## Requirements
+
+Export the model with its skeleton to GLB or FBX:
 
 ```bash
-scfile convert model.mcsb --skeleton --ik-json
+scfile convert model.mcsb --skeleton
 ```
 
-The result is written next to the model:
+GLB exports store the real bone `tail` in each node's `extras`, so the add-on
+can use accurate bone lengths even when the glTF importer would guess them.
+Without that value the add-on falls back to the tail Blender computes.
 
-```text
-model.glb
-model.ik.json
-```
+## Install
 
-`--ik-json` also enables skeleton parsing, so `--skeleton` is optional. In the
-desktop app the same option is available as the **IK JSON** checkbox.
+1. Download the `autorig` folder from
+   [`addons/blender/autorig`](https://github.com/onejeuu/sc-file/tree/master/addons/blender/autorig).
+2. Zip the `autorig` folder so its `__init__.py` is at the archive root.
+3. In Blender open `Edit > Preferences > Add-ons > Install from Disk` and
+   select the zip.
+4. Enable **SCFile Autorig**.
+5. Import the converted `model.glb` or `model.fbx`.
 
-## Install the add-on
-
-1. Open Blender.
-2. `Edit > Preferences > Add-ons > Install from Disk`.
-3. Select `tools/blender/scfile_ik.py`.
-4. Enable **SCFile IK Rig**.
-
-The add-on is a standalone file and is **not** bundled with `dist/scfile.exe`.
-After updating `scfile`, reinstall `tools/blender/scfile_ik.py` so Blender picks
-up the new version.
+The add-on is developed and versioned separately from `scfile` and is **not**
+bundled with `dist/scfile.exe`.
 
 ## Use it
 
-1. Import the converted `model.glb` or `model.fbx`.
-2. Select the armature.
-3. Open `View3D > Sidebar > SCFile`.
-4. Pick one of the two workflows:
+1. Select the imported armature.
+2. Open `View3D > Sidebar > SCFile`.
+3. Pick one of the two workflows:
    - **Generate Full Rig** builds a rigify-style control rig (recommended);
    - **Quick IK (empties)** builds the lightweight empty-based setup below.
 
+The add-on classifies the bones, finds the arm/leg/torso and jiggle chains, and
+then generates the controls. Changing the import settings or re-importing the
+model is enough to refresh the detected chains; press **Rebuild** to regenerate
+a full rig from the current skeleton.
+
 ## Full rig (rigify-style)
 
-**Generate Full Rig** reads the sidecar and turns the imported armature into a
-complete control rig:
+**Generate Full Rig** turns the imported armature into a complete control rig:
 
 - real, non-deforming control bones with CloudRig-style custom shapes instead of
   empties; limbs and shoulders use rounded-rectangle widgets;
@@ -69,17 +71,37 @@ complete control rig:
 
 The generated bones keep the original skin weights untouched: only non-deform
 control bones are added, and the mesh keeps its existing armature modifier.
-Re-running **Generate Full Rig** replaces the previous rig. **Rebuild** rebuilds
-it from the document stored on the armature without opening a file.
+Re-running **Generate Full Rig** replaces the previous rig. **Rebuild**
+regenerates it from the current armature.
+
+## Masks and extra models
+
+Some models ship camouflage or clothing as a separate mesh with its own
+armature (for example grass-card masks). Such an armature is a second skeleton,
+so the IK controls of the main rig cannot reach it on their own.
+
+1. Select the mask armature (or any of its meshes) **and** the main rig, with
+   the main rig active.
+2. In the **SCFile** sidebar open **Mask / extra models** and click
+   **Attach Mask(s)**.
+
+The add-on matches the shared bones by name and gives every match a pose-space
+`Copy Transforms` constraint that reads the main rig. The mask keeps its own
+armature, skin and vertex groups, but now follows the IK controls, pelvis and
+spine; it is also parented to the main armature, so moving the rig in Object
+mode carries it along. If nothing but the main rig is selected, the operator
+falls back to armatures that share most of their bones.
+
+Click **Detach** to remove the constraints and restore the previous parenting.
+Re-running **Generate Full Rig** on the mask itself also detaches it first.
 
 ## Jiggle physics
 
-Sidecars exported with schema ``scfile.ik/3`` and newer also contain a
-``jiggle`` section: the ``*jiggle*``, ``*cluster*``, ``*clustel*`` and ``*veil*``
-bone chains grouped by root. The add-on turns those chains into damped springs
-that are stepped on every frame change *and* by a live timer while the timeline
-is paused, so hair, cloth and body secondary-motion bones lag behind the body
-and settle again even when you drag the pelvis in the viewport.
+The add-on groups the `*jiggle*`, `*cluster*`, `*clustel*` and `*veil*` bones
+found in the skeleton into damped springs that are stepped on every frame
+change *and* by a live timer while the timeline is paused, so hair, cloth and
+body secondary-motion bones lag behind the body and settle again even when you
+drag the pelvis in the viewport.
 
 - the **Jiggle physics** box in the sidebar shows the detected chain count and
   lets you tune **Stiffness**, **Damping** and **Gravity**; the defaults
@@ -87,8 +109,8 @@ and settle again even when you drag the pelvis in the viewport.
 - **Live update while paused** keeps the springs running when the timeline is
   stopped; the live update pauses only while the transform gizmo is dragged
   (writing pose data then breaks the gizmo) and resumes on release. Move bones
-  with ``G``/``R``/``S`` to see the live jiggle during the move. Turn the option
-  off and the jiggle still runs when the frame changes;
+  with `G`/`R`/`S` to see the live jiggle during the move. Turn the option off
+  and the jiggle still runs when the frame changes;
 - **Reset** clears the simulation state and puts the jiggle bones back on their
   rest orientation;
 - the model file itself stores no spring values, so the defaults are only a
@@ -100,16 +122,16 @@ To verify it:
 2. Play or scrub the timeline: the jiggle bones should not follow the body
    rigidly.
 3. Move or rotate **CTRL-pelvis** (quick IK: the **CUBE** pelvis empty) with
-   ``G``/``R``/``S`` without playing. The live simulation should make the
-   jiggle, cluster and veil bones swing past the rest pose and settle; playing
-   the timeline gives the same result frame by frame. A gizmo drag pauses the
-   live spring while the mouse button is held and resumes on release.
+   `G`/`R`/`S` without playing. The live simulation should make the jiggle,
+   cluster and veil bones swing past the rest pose and settle; playing the
+   timeline gives the same result frame by frame. A gizmo drag pauses the live
+   spring while the mouse button is held and resumes on release.
 4. Use **Check rig** to confirm that the IK chains still reach their targets
    while the jiggle simulation is running.
 
 ## Quick IK (empties)
 
-`Import IK JSON` creates the lightweight setup described below.
+**Quick IK** creates the lightweight setup described below.
 
 The add-on creates, in a collection called **SCFile IK Controls**:
 
@@ -135,11 +157,11 @@ moves. This matters:
   becomes unreliable.
 
 When **Fix bone lengths** is enabled (default), the chain bones are also
-re-pointed at the real joints from the document. The glTF importer guesses
-bone tails, so without this step IK bends the chain at the wrong place and the
-limb folds into the body.
+re-pointed at the real joints using the tails stored in the GLB `extras`. The
+glTF importer guesses bone tails, so without this step IK bends the chain at the
+wrong place and the limb folds into the body.
 
-Re-running the import replaces the previous setup when **Replace previous
+Re-running the operator replaces the previous setup when **Replace previous
 setup** is enabled.
 
 ## Posing: IK vs FK
@@ -225,9 +247,10 @@ collections **SCFile IK Driven**, **SCFile IK Targets** and **SCFile Helpers**.
 
 ## Verified behaviour
 
-The tests in `tests/blender` run the add-on on a real exported rig and on a
-synthetic two-bone chain through the `bpy` wheel and assert that:
+The tests in `tests/blender` run the add-on through the `bpy` wheel and assert
+that:
 
+- the detector finds limb chains, targets and poles from a realistic skeleton;
 - the rest pose is preserved with IK enabled;
 - a moved target is reached exactly;
 - the pole ARROW sits exactly on the pole helper bone;
@@ -266,5 +289,4 @@ Without `bpy` they are skipped.
 - Only two-bone limbs are detected: upper arm + forearm and thigh + calf.
 - Models without separate `forearm`/`calf` bones (for example the simple
   `skat` rigs) produce no IK chains.
-- The sidecar stores all bones and helper bones, but the add-on only uses
-  chain, target and pole names.
+- Rigs with only `jointN` names rely on mirrored limb detection.

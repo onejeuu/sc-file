@@ -44,7 +44,6 @@ def test_convert_options(
             "glb",
             "--skeleton",
             "--animation",
-            "--ik-json",
             "--on-conflict",
             "rename",
             "-W",
@@ -63,7 +62,6 @@ def test_convert_options(
     assert task.options.output_formats[ModelContent] is FileFormat.GLB
     assert task.options.skeleton
     assert task.options.animation
-    assert task.options.ik
     assert task.options.on_conflict is OnConflict.RENAME
 
 

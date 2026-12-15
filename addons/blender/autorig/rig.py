@@ -1,5 +1,10 @@
 """
-Import ``*.ik.json`` sidecars produced by ``scfile`` and build an animation rig.
+Build animation rigs on armatures imported from ``scfile`` models.
+
+The add-on inspects the imported skeleton directly: it classifies the bones,
+detects the limb, torso and jiggle chains, and then builds the controls. The
+model is exported to GLB/FBX; the real bone ``tail`` is stored in the glTF
+``extras`` so the add-on can use accurate bone lengths.
 
 Two workflows are available:
 
@@ -8,14 +13,6 @@ Two workflows are available:
   head controls, IK and pole targets for limbs and torso, foot/toe handles,
   per-chain IK influence and dedicated bone collections.
 * **Quick IK (empties)** builds the lightweight empty-based IK constraint setup.
-
-Install as a Blender add-on:
-    1. Save this file anywhere.
-    2. Edit > Preferences > Add-ons > Install from Disk.
-    3. Select ``scfile_ik.py`` and enable "SCFile IK Rig".
-
-The sidecar is written next to a converted model when ``scfile convert`` is
-called with ``--ik-json`` (or the "IK JSON" option in the desktop app).
 """
 
 from __future__ import annotations
@@ -24,24 +21,13 @@ import json
 import math
 import re
 import time
-from pathlib import Path
 
 import bpy
 from mathutils import Matrix, Vector
 
+from .detect import build_document
 
-bl_info = {
-    "name": "SCFile IK Rig",
-    "author": "sc-file",
-    "version": (0, 6, 6),
-    "blender": (4, 0, 0),
-    "location": "View3D > Sidebar > SCFile, File > Import",
-    "description": "Generate control rigs and IK chains from STALCRAFT models by scfile",
-    "category": "Rigging",
-}
 
-SCHEMA = "scfile.ik/3"
-SUPPORTED_SCHEMAS = ("scfile.ik/1", "scfile.ik/2", "scfile.ik/3")
 CONSTRAINT_PREFIX = "scfile_ik_"
 OBJECT_PREFIX = "SCFILE_IK_"
 CONTROL_COLLECTION = "SCFile IK Controls"
@@ -55,6 +41,9 @@ FIX_REST_PROPERTY = "scfile_ik_fix_rest"
 
 FOOT_CONSTRAINT_PREFIX = f"{CONSTRAINT_PREFIX}foot_"
 TOE_CONSTRAINT_PREFIX = f"{CONSTRAINT_PREFIX}toe_"
+ATTACH_CONSTRAINT_PREFIX = f"{CONSTRAINT_PREFIX}attach_"
+ATTACH_TARGET_PROPERTY = "scfile_ik_attach_target"
+ATTACH_PARENT_PROPERTY = "scfile_ik_attach_parent"
 ROOT_CONSTRAINT_NAME = f"{CONSTRAINT_PREFIX}root"
 PELVIS_CONSTRAINT_NAME = f"{CONSTRAINT_PREFIX}pelvis"
 PELVIS_CONTROL_NAME = f"{OBJECT_PREFIX}PELVIS"
@@ -73,7 +62,7 @@ RIG_MARKER = "scfile_ik_full_rig"
 RIG_CHAINS_PROPERTY = "scfile_ik_rig_chains"
 RIG_FK_PREFIX = "scfile_ik_fk_"
 
-# Secondary motion. The sidecar stores the jiggle chains but no spring values,
+# Secondary motion. The skeleton stores the jiggle chains but no spring values,
 # so the add-on simulates a damped spring per bone and exposes the tuning values
 # in the SCFile panel.
 JIGGLE_MARKER = "scfile_jiggle"
@@ -126,6 +115,7 @@ class SCFILE_PG_jiggle(bpy.types.PropertyGroup):
         soft_max=1.0,
     )
 
+
 COLOR_CONTROL = (0.22, 0.62, 1.0)
 COLOR_MECH = (0.48, 0.48, 0.48)
 
@@ -138,14 +128,8 @@ COLOR_TARGET = (1.0, 0.75, 0.15)
 COLOR_HELPER = (0.35, 0.35, 0.35)
 
 
-def _load(path: str) -> dict:
-    with Path(path).open("r", encoding="utf-8") as file:
-        document = json.load(file)
-
-    if document.get("schema") not in SUPPORTED_SCHEMAS:
-        raise ValueError(f"Unsupported IK document schema: {document.get('schema')!r}")
-
-    return document
+def _detect(armature: bpy.types.Object) -> dict:
+    return build_document(armature)
 
 
 def _active_pose_bone(context: bpy.types.Context) -> bpy.types.PoseBone | None:
@@ -194,7 +178,7 @@ def _find_armature(context: bpy.types.Context, name: str) -> bpy.types.Object:
     if len(armatures) == 1:
         return armatures[0]
 
-    raise ValueError("Select an armature object or pass its exact name in the IK document.")
+    raise ValueError("Select an armature object first.")
 
 
 def _document(armature: bpy.types.Object) -> dict:
@@ -322,16 +306,15 @@ def _control_object(armature: bpy.types.Object, base_name: str) -> bpy.types.Obj
 
 
 def _clear(armature: bpy.types.Object) -> None:
+    if _is_mask(armature):
+        _detach_mask(None, armature)
+
     for pose_bone in armature.pose.bones:
         for constraint in list(pose_bone.constraints):
             if constraint.name.startswith(CONSTRAINT_PREFIX):
                 pose_bone.constraints.remove(constraint)
 
-    doomed = [
-        obj
-        for obj in bpy.data.objects
-        if obj.name.startswith(OBJECT_PREFIX) and _belongs_to(obj, armature)
-    ]
+    doomed = [obj for obj in bpy.data.objects if obj.name.startswith(OBJECT_PREFIX) and _belongs_to(obj, armature)]
 
     for obj in doomed:
         bpy.data.objects.remove(obj, do_unlink=True)
@@ -537,6 +520,208 @@ def _parent_keep_world(
 
     child.matrix_world = world
     context.view_layer.update()
+
+
+def _mask_bone_names(main: bpy.types.Object, mask: bpy.types.Object) -> list[str]:
+    """Bones the mask shares with the rig, excluding generated controls."""
+
+    main_names = main.data.bones.keys()
+
+    return [
+        bone.name
+        for bone in mask.data.bones
+        if bone.name in main_names and not bone.name.startswith((CONTROL_BONE_PREFIX, MECH_BONE_PREFIX))
+    ]
+
+
+def _is_mask(armature: bpy.types.Object) -> bool:
+    return bool(armature.get(ATTACH_TARGET_PROPERTY))
+
+
+def _attached_masks(main: bpy.types.Object) -> list[bpy.types.Object]:
+    return [
+        obj
+        for obj in bpy.data.objects
+        if obj.type == "ARMATURE" and obj is not main and obj.get(ATTACH_TARGET_PROPERTY) == main.name
+    ]
+
+
+def _detach_mask(context: bpy.types.Context | None, mask: bpy.types.Object) -> None:
+    """Remove the follow constraints and restore the mask's previous parent."""
+
+    context = context or bpy.context
+
+    for pose_bone in mask.pose.bones:
+        for constraint in list(pose_bone.constraints):
+            if constraint.name.startswith(ATTACH_CONSTRAINT_PREFIX):
+                pose_bone.constraints.remove(constraint)
+
+    if ATTACH_TARGET_PROPERTY in mask:
+        del mask[ATTACH_TARGET_PROPERTY]
+
+    if ATTACH_PARENT_PROPERTY not in mask:
+        return
+
+    previous = mask.get(ATTACH_PARENT_PROPERTY)
+    world = mask.matrix_world.copy()
+
+    mask.parent = bpy.data.objects.get(previous) if previous else None
+    mask.parent_type = "OBJECT"
+    mask.matrix_parent_inverse = Matrix.Identity(4)
+    context.view_layer.update()
+    mask.matrix_world = world
+    context.view_layer.update()
+
+    del mask[ATTACH_PARENT_PROPERTY]
+
+
+def _attach_mask(
+    context: bpy.types.Context,
+    main: bpy.types.Object,
+    mask: bpy.types.Object,
+) -> int:
+    """Make ``mask`` follow ``main`` bone-for-bone by matching bone names.
+
+    The mask keeps its own armature and skin, so its rest pose, mesh and vertex
+    groups stay untouched. Every shared bone gets a pose-space ``Copy
+    Transforms`` constraint that reads the matching bone on the main rig. Pose
+    space is used because the two armature objects can sit at different world
+    offsets; the mask then deforms exactly like the rig but stays where it is.
+    The mask object is also parented to the main armature so moving the rig in
+    Object mode carries the mask along.
+    """
+
+    names = _mask_bone_names(main, mask)
+
+    if not names:
+        return 0
+
+    if ATTACH_PARENT_PROPERTY not in mask:
+        mask[ATTACH_PARENT_PROPERTY] = mask.parent.name if mask.parent is not None else ""
+
+    if mask.parent is not main:
+        _parent_keep_world(context, main, mask)
+
+    for name in names:
+        pose_bone = mask.pose.bones.get(name)
+
+        if pose_bone is None:
+            continue
+
+        for constraint in list(pose_bone.constraints):
+            if constraint.name.startswith(ATTACH_CONSTRAINT_PREFIX):
+                pose_bone.constraints.remove(constraint)
+
+        constraint = pose_bone.constraints.new("COPY_TRANSFORMS")
+        constraint.name = f"{ATTACH_CONSTRAINT_PREFIX}{name}"
+        constraint.target = main
+        constraint.subtarget = name
+        constraint.target_space = "POSE"
+        constraint.owner_space = "POSE"
+        constraint.mix_mode = "REPLACE"
+
+    mask[ATTACH_TARGET_PROPERTY] = main.name
+    return len(names)
+
+
+def _resolve_main(context: bpy.types.Context) -> bpy.types.Object:
+    """Pick the rig the masks should follow.
+
+    The active armature is not always the main rig: clicking the mask (or one of
+    its meshes) and then Attach would otherwise try to drive the body from the
+    mask. The armature with the most bones wins, and a mask that is already
+    attached resolves to its target so re-attaching updates the same rig.
+    """
+
+    active = context.object
+
+    if active is not None and active.type == "ARMATURE" and _is_mask(active):
+        target = bpy.data.objects.get(active.get(ATTACH_TARGET_PROPERTY))
+
+        if target is not None and target.type == "ARMATURE":
+            return target
+
+    pool: list[bpy.types.Object] = []
+
+    for obj in context.selected_objects:
+        if obj.type == "ARMATURE":
+            pool.append(obj)
+        elif obj.type == "MESH":
+            for modifier in obj.modifiers:
+                if modifier.type == "ARMATURE" and modifier.object is not None:
+                    pool.append(modifier.object)
+
+    if active is not None and active.type == "ARMATURE":
+        pool.append(active)
+
+    candidates = [obj for obj in dict.fromkeys(pool) if not _is_mask(obj)]
+
+    def rank(obj: bpy.types.Object) -> tuple[int, bool]:
+        return len(obj.data.bones), bool(obj.get(RIG_MARKER) or _document(obj))
+
+    if candidates:
+        chosen = max(candidates, key=rank)
+
+        # Only the mask was selected/active: look for the larger rig it belongs
+        # to in the scene instead of trying to drive the body from the mask.
+        if len(candidates) == 1:
+            smaller = chosen
+            larger = [
+                obj
+                for obj in context.scene.objects
+                if obj.type == "ARMATURE"
+                and obj is not smaller
+                and not _is_mask(obj)
+                and len(obj.data.bones) > len(smaller.data.bones)
+                and len(_mask_bone_names(obj, smaller)) / max(len(smaller.data.bones), 1) >= 0.5
+            ]
+
+            if larger:
+                chosen = max(larger, key=rank)
+
+        return chosen
+
+    return _find_armature(context, "")
+
+
+def _mask_candidates(context: bpy.types.Context, main: bpy.types.Object) -> list[bpy.types.Object]:
+    """Armatures the user selected as masks, or plausible copies in the scene."""
+
+    candidates: list[bpy.types.Object] = []
+
+    for obj in context.selected_objects:
+        if obj.type == "ARMATURE" and obj is not main:
+            candidates.append(obj)
+        elif obj.type == "MESH":
+            for modifier in obj.modifiers:
+                if modifier.type == "ARMATURE" and modifier.object not in (None, main):
+                    candidates.append(modifier.object)
+
+    if candidates:
+        return list(dict.fromkeys(candidates))
+
+    # Nothing selected: fall back to clearly matching skeletons, so a freshly
+    # imported mask can be attached with the main rig active and nothing else.
+    # Compare against the smaller skeleton and never treat a bigger rig as a
+    # mask, otherwise selecting only the mask would attach the body the wrong
+    # way around.
+    main_bones = len(main.data.bones)
+
+    for obj in context.scene.objects:
+        if obj.type != "ARMATURE" or obj is main or _is_mask(obj):
+            continue
+
+        bones = len(obj.data.bones)
+
+        if not bones or bones > main_bones:
+            continue
+
+        shared = len(_mask_bone_names(main, obj))
+
+        if shared / min(bones, main_bones) >= 0.5:
+            candidates.append(obj)
+
+    return candidates
 
 
 def _pose_head(
@@ -832,9 +1017,7 @@ def _fix_lengths(
             if target_name and target_name in edit_bones:
                 segments.append((names[-1], target_name))
             elif document is not None:
-                target_position = _document_position(
-                    armature, document, target_data.get("position")
-                )
+                target_position = _document_position(armature, document, target_data.get("position"))
 
             # Disconnect first so changing a tail cannot move a child head.
             for name, _ in segments:
@@ -848,9 +1031,9 @@ def _fix_lengths(
 
             if target_position is not None:
                 # The chain has no hand/foot bone (for example ``arm.left`` on
-                # some outfits). Extend the last bone to the wrist/ankle taken
-                # from the sidecar, otherwise the IK chain is too short and
-                # folds into the body.
+                # some outfits). Extend the last bone to the wrist/ankle found
+                # in the detected skeleton, otherwise the IK chain is too short
+                # and folds into the body.
                 bone = edit_bones[names[-1]]
                 if (target_position - bone.head).length > 1e-5:
                     bone.tail = target_position.copy()
@@ -929,11 +1112,7 @@ def _bend_rest_pose(
     upper = edit_bones[names[0]]
     lower = edit_bones[names[-1]]
 
-    tip = (
-        edit_bones[target_name].head
-        if target_name and target_name in edit_bones
-        else lower.tail
-    )
+    tip = edit_bones[target_name].head if target_name and target_name in edit_bones else lower.tail
 
     chain = tip - upper.head
     length = chain.length
@@ -1041,7 +1220,7 @@ def _spine_pole_position(armature: bpy.types.Object, bones: list[str]) -> Vector
 
     The spine chain has no helper bone, and the source coordinates are stored
     Y-up while Blender works Z-up, so the position is rebuilt from the actual
-    bone rather than taken from the sidecar.
+    bone rather than taken from the detected document.
     """
 
     lower = armature.data.bones[bones[-1]]
@@ -1186,9 +1365,7 @@ def _constraint_pairs(armature: bpy.types.Object) -> list[tuple[bpy.types.PoseBo
 def _pairs_for_chain(armature: bpy.types.Object, name: str):
     wanted = f"{CONSTRAINT_PREFIX}{name}"
     return [
-        (pose_bone, constraint)
-        for pose_bone, constraint in _constraint_pairs(armature)
-        if constraint.name == wanted
+        (pose_bone, constraint) for pose_bone, constraint in _constraint_pairs(armature) if constraint.name == wanted
     ]
 
 
@@ -1594,7 +1771,7 @@ def _document_mapping(
     armature: bpy.types.Object,
     document: dict,
 ) -> tuple[Vector, Vector, Matrix, float] | None:
-    """Build a transform from sidecar coordinates to armature-local space."""
+    """Build a transform from skeleton coordinates to armature-local space."""
 
     pairs: list[tuple[str, Vector, Vector]] = []
 
@@ -1684,7 +1861,7 @@ def _document_position(
     document: dict,
     position,
 ) -> Vector | None:
-    """Map a sidecar-space point into the armature's local space."""
+    """Map a skeleton-space point into the armature's local space."""
 
     if not isinstance(position, (list, tuple)) or len(position) < 3:
         return None
@@ -2131,7 +2308,7 @@ def _plan_full_rig(armature: bpy.types.Object, document: dict) -> dict:
 
     if root_bone is not None:
         root_head = root_bone.head_local.copy()
-        root_direction = (root_bone.tail_local - root_bone.head_local)
+        root_direction = root_bone.tail_local - root_bone.head_local
         root_length = max(root_bone.length, 0.1)
     elif pelvis_bone is not None:
         root_head = pelvis_bone.head_local.copy()
@@ -2281,11 +2458,7 @@ def _plan_full_rig(armature: bpy.types.Object, document: dict) -> dict:
             fk_bones.append(target_name)
 
         if is_fk_mode:
-            fk_root = (
-                f"{CONTROL_BONE_PREFIX}pelvis"
-                if plan.get("pelvis") is not None
-                else f"{CONTROL_BONE_PREFIX}root"
-            )
+            fk_root = f"{CONTROL_BONE_PREFIX}pelvis" if plan.get("pelvis") is not None else f"{CONTROL_BONE_PREFIX}root"
         else:
             fk_root = anchor
 
@@ -2347,11 +2520,7 @@ def _plan_full_rig(armature: bpy.types.Object, document: dict) -> dict:
     plan["shoulders"] = list(shoulders.values())
 
     head_bone = next(
-        (
-            bone
-            for bone in bones
-            if "head" in bone.name.lower() and bone.name not in used and bone.name != pelvis_name
-        ),
+        (bone for bone in bones if "head" in bone.name.lower() and bone.name not in used and bone.name != pelvis_name),
         None,
     )
 
@@ -2466,11 +2635,7 @@ def _remove_full_rig(armature: bpy.types.Object) -> None:
     if collection is not None and not collection.objects:
         bpy.data.collections.remove(collection)
 
-    names = [
-        bone.name
-        for bone in armature.data.bones
-        if bone.name.startswith((CONTROL_BONE_PREFIX, MECH_BONE_PREFIX))
-    ]
+    names = [bone.name for bone in armature.data.bones if bone.name.startswith((CONTROL_BONE_PREFIX, MECH_BONE_PREFIX))]
 
     if names:
         active = bpy.context.view_layer.objects.active
@@ -2521,7 +2686,7 @@ def _add_fk_driver(armature: bpy.types.Object, constraint, chain_name: str) -> N
         variable.name = "ik"
         variable.type = "SINGLE_PROP"
         variable.targets[0].id = armature
-        variable.targets[0].data_path = f'[\"{prop}\"]'
+        variable.targets[0].data_path = f'["{prop}"]'
         driver.expression = "ik"
     except Exception:
         pass
@@ -2546,7 +2711,7 @@ def _add_fk_influence_driver(
         variable.name = "ik"
         variable.type = "SINGLE_PROP"
         variable.targets[0].id = armature
-        variable.targets[0].data_path = f'[\"{prop}\"]'
+        variable.targets[0].data_path = f'["{prop}"]'
         driver.expression = "1 - ik"
     except Exception:
         pass
@@ -2861,9 +3026,7 @@ def _generate_full_rig(
         if plan.get("pelvis") is not None:
             pelvis_control = f"{CONTROL_BONE_PREFIX}pelvis"
             head, tail = plan["pelvis"]
-            deferred[pelvis_control] = _create_control(
-                edit_bones, pelvis_control, head, tail, root_name, deferred
-            )
+            deferred[pelvis_control] = _create_control(edit_bones, pelvis_control, head, tail, root_name, deferred)
 
         for shoulder in plan.get("shoulders", []):
             parent_name = shoulder.get("parent")
@@ -3031,15 +3194,12 @@ def _assign_rig_widgets(armature: bpy.types.Object, plan: dict) -> None:
     armature.show_in_front = True
 
 
-class SCFILE_OT_import_ik_json(bpy.types.Operator):
-    """Import an IK JSON sidecar and create IK constraints"""
+class SCFILE_OT_quick_ik(bpy.types.Operator):
+    """Detect IK chains on the selected armature and create IK constraints"""
 
-    bl_idname = "scfile.import_ik_json"
-    bl_label = "Import SCFile IK JSON"
+    bl_idname = "scfile.quick_ik"
+    bl_label = "SCFile Quick IK"
     bl_options = {"REGISTER", "UNDO"}
-
-    filepath: bpy.props.StringProperty(subtype="FILE_PATH")
-    filter_glob: bpy.props.StringProperty(default="*.json", options={"HIDDEN"})
 
     auto_pole_angle: bpy.props.BoolProperty(
         name="Auto pole angle",
@@ -3048,7 +3208,7 @@ class SCFILE_OT_import_ik_json(bpy.types.Operator):
     )
     fix_lengths: bpy.props.BoolProperty(
         name="Fix bone lengths",
-        description="Align chain bones with the real joints from the IK document",
+        description="Align chain bones with the real joints from the detected skeleton",
         default=True,
     )
     clear_existing: bpy.props.BoolProperty(
@@ -3067,14 +3227,10 @@ class SCFILE_OT_import_ik_json(bpy.types.Operator):
         default=True,
     )
 
-    def invoke(self, context: bpy.types.Context, event: bpy.types.Event):
-        context.window_manager.fileselect_add(self)
-        return {"RUNNING_MODAL"}
-
     def execute(self, context: bpy.types.Context):
         try:
-            document = _load(self.filepath)
-            armature = _find_armature(context, document.get("armature") or "")
+            armature = _find_armature(context, "")
+            document = _document(armature) or _detect(armature)
 
             if context.object is not None and context.object.mode != "OBJECT":
                 bpy.ops.object.mode_set(mode="OBJECT")
@@ -3131,19 +3287,16 @@ class SCFILE_OT_import_ik_json(bpy.types.Operator):
 
 
 class SCFILE_OT_generate_rig(bpy.types.Operator):
-    """Generate a complete rigify-style control rig from an IK JSON sidecar.
+    """Generate a complete rigify-style control rig from the selected armature.
 
-    Unlike ``Import IK JSON`` (quick empties), this builds real control bones
-    with custom shapes, bone collections, an IK/FK influence channel per chain,
-    pole controls, pelvis/root controls and foot/toe handles.
+    Unlike ``Quick IK`` (empties), this builds real control bones with custom
+    shapes, bone collections, an IK/FK influence channel per chain, pole
+    controls, pelvis/root controls and foot/toe handles.
     """
 
     bl_idname = "scfile.generate_rig"
     bl_label = "Generate Full Rig"
     bl_options = {"REGISTER", "UNDO"}
-
-    filepath: bpy.props.StringProperty(subtype="FILE_PATH")
-    filter_glob: bpy.props.StringProperty(default="*.json", options={"HIDDEN"})
 
     auto_pole_angle: bpy.props.BoolProperty(
         name="Auto pole angle",
@@ -3152,7 +3305,7 @@ class SCFILE_OT_generate_rig(bpy.types.Operator):
     )
     fix_lengths: bpy.props.BoolProperty(
         name="Fix bone lengths",
-        description="Align chain bones with the real joints from the IK document",
+        description="Align chain bones with the real joints from the detected skeleton",
         default=True,
     )
     clear_existing: bpy.props.BoolProperty(
@@ -3170,14 +3323,11 @@ class SCFILE_OT_generate_rig(bpy.types.Operator):
         description="Put the original bones in a hidden bone collection",
         default=True,
     )
-    def invoke(self, context: bpy.types.Context, event: bpy.types.Event):
-        context.window_manager.fileselect_add(self)
-        return {"RUNNING_MODAL"}
 
     def execute(self, context: bpy.types.Context):
         try:
-            document = _load(self.filepath)
-            armature = _find_armature(context, document.get("armature") or "")
+            armature = _find_armature(context, "")
+            document = _document(armature) or _detect(armature)
 
             if context.object is not None and context.object.mode != "OBJECT":
                 bpy.ops.object.mode_set(mode="OBJECT")
@@ -3209,7 +3359,7 @@ class SCFILE_OT_generate_rig(bpy.types.Operator):
 
 
 class SCFILE_OT_rebuild_rig(bpy.types.Operator):
-    """Regenerate the full rig from the document stored on the armature."""
+    """Regenerate the full rig from the current armature."""
 
     bl_idname = "scfile.rebuild_rig"
     bl_label = "Rebuild Full Rig"
@@ -3218,16 +3368,13 @@ class SCFILE_OT_rebuild_rig(bpy.types.Operator):
     def execute(self, context: bpy.types.Context):
         try:
             armature = _find_armature(context, "")
-            document = _document(armature)
-
-            if not document:
-                self.report({"WARNING"}, "Import an IK JSON first.")
-                return {"CANCELLED"}
+            document = _detect(armature)
 
             if context.object is not None and context.object.mode != "OBJECT":
                 bpy.ops.object.mode_set(mode="OBJECT")
 
             _clear(armature)
+            armature["scfile_ik_document"] = json.dumps(document, ensure_ascii=False)
             created = _generate_full_rig(context, armature, document)
             self.report({"INFO"}, f"Rebuilt full rig on {armature.name} ({created} controls).")
         except Exception as error:
@@ -3367,9 +3514,7 @@ class SCFILE_OT_reset_ik(bpy.types.Operator):
                 (item for item in _chains(armature) if item.get("name") == self.chain_name),
                 None,
             )
-            is_fk = armature.get(RIG_MARKER) and (
-                self.all_chains or (chain or {}).get("kind") == "spine"
-            )
+            is_fk = armature.get(RIG_MARKER) and (self.all_chains or (chain or {}).get("kind") == "spine")
 
             if is_fk:
                 count = _reset_fk_chain(armature, self.chain_name) if self.chain_name else 0
@@ -3406,7 +3551,7 @@ class SCFILE_OT_check_rig(bpy.types.Operator):
         chains = _chains(armature)
 
         if not chains:
-            self.report({"WARNING"}, "No IK chains found. Import an IK JSON first.")
+            self.report({"WARNING"}, "No IK chains found. Generate a rig first.")
             return {"CANCELLED"}
 
         lines = [_check_chain(context, armature, chain) for chain in chains]
@@ -3517,8 +3662,7 @@ class SCFILE_OT_toggle_foot_controls(bpy.types.Operator):
             constraint
             for pose_bone in armature.pose.bones
             for constraint in pose_bone.constraints
-            if constraint.name.startswith(FOOT_CONSTRAINT_PREFIX)
-            or constraint.name.startswith(TOE_CONSTRAINT_PREFIX)
+            if constraint.name.startswith(FOOT_CONSTRAINT_PREFIX) or constraint.name.startswith(TOE_CONSTRAINT_PREFIX)
         ]
 
         if not constraints:
@@ -3532,6 +3676,93 @@ class SCFILE_OT_toggle_foot_controls(bpy.types.Operator):
 
         state = "enabled" if enabling else "disabled"
         self.report({"INFO"}, f"Foot controls {state} for {len(constraints)} bone(s).")
+        return {"FINISHED"}
+
+
+class SCFILE_OT_attach_mask(bpy.types.Operator):
+    """Make selected mask armatures follow the active rig bone-for-bone.
+
+    A mask imported as a separate model brings its own armature. This operator
+    matches the shared bones by name and constrains the mask to the active rig,
+    so IK controls, pelvis and spine drag the mask along without merging the
+    two meshes or skeletons.
+    """
+
+    bl_idname = "scfile.attach_mask"
+    bl_label = "Attach Mask(s)"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context: bpy.types.Context):
+        try:
+            main = _resolve_main(context)
+
+            if context.object is not None and context.object.mode != "OBJECT":
+                bpy.ops.object.mode_set(mode="OBJECT")
+
+            masks = [
+                obj
+                for obj in _mask_candidates(context, main)
+                if obj is not main and not obj.get(ATTACH_TARGET_PROPERTY)
+            ]
+
+            if not masks:
+                self.report({"WARNING"}, "Select the mask armature (or its meshes) together with the main rig.")
+                return {"CANCELLED"}
+
+            attached = 0
+            constraints = 0
+
+            for mask in masks:
+                count = _attach_mask(context, main, mask)
+
+                if count:
+                    attached += 1
+                    constraints += count
+
+            context.view_layer.update()
+
+            if not attached:
+                self.report({"WARNING"}, "The selected armatures share no deform bones with the rig.")
+                return {"CANCELLED"}
+
+            self.report({"INFO"}, f"Attached {attached} mask(s) to {main.name} ({constraints} bones).")
+        except Exception as error:
+            self.report({"ERROR"}, str(error))
+            return {"CANCELLED"}
+
+        return {"FINISHED"}
+
+
+class SCFILE_OT_detach_mask(bpy.types.Operator):
+    """Detach mask armatures from the active rig and restore their parents."""
+
+    bl_idname = "scfile.detach_mask"
+    bl_label = "Detach Mask(s)"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context: bpy.types.Context):
+        try:
+            armature = _find_armature(context, "")
+
+            if context.object is not None and context.object.mode != "OBJECT":
+                bpy.ops.object.mode_set(mode="OBJECT")
+
+            masks = [armature] if _is_mask(armature) else _attached_masks(armature)
+
+            for mask in masks:
+                _detach_mask(context, mask)
+
+            context.view_layer.update()
+
+            if not masks:
+                self.report({"WARNING"}, "No mask is attached to this rig.")
+                return {"CANCELLED"}
+
+            self.report({"INFO"}, f"Detached {len(masks)} mask(s).")
+        except Exception as error:
+            self.report({"ERROR"}, str(error))
+            return {"CANCELLED"}
+
         return {"FINISHED"}
 
 
@@ -3599,11 +3830,7 @@ class SCFILE_OT_select_ik_controls(bpy.types.Operator):
     )
 
     def execute(self, context: bpy.types.Context):
-        empty_controls = [
-            obj
-            for obj in bpy.data.objects
-            if obj.name.startswith(OBJECT_PREFIX) and obj.type == "EMPTY"
-        ]
+        empty_controls = [obj for obj in bpy.data.objects if obj.name.startswith(OBJECT_PREFIX) and obj.type == "EMPTY"]
 
         objects: list[bpy.types.Object] = []
         bones: list[tuple[bpy.types.Object, str]] = []
@@ -3627,9 +3854,7 @@ class SCFILE_OT_select_ik_controls(bpy.types.Operator):
             if not objects and not bones and armature.get(RIG_MARKER):
                 prefix = f"{CONTROL_BONE_PREFIX}{self.chain_name}-FK-"
                 bones = [
-                    (armature, pose_bone.name)
-                    for pose_bone in armature.pose.bones
-                    if pose_bone.name.startswith(prefix)
+                    (armature, pose_bone.name) for pose_bone in armature.pose.bones if pose_bone.name.startswith(prefix)
                 ]
 
             if not objects and not bones:
@@ -3640,9 +3865,7 @@ class SCFILE_OT_select_ik_controls(bpy.types.Operator):
 
             if armature.get(RIG_MARKER):
                 bones = [
-                    (armature, bone.name)
-                    for bone in armature.data.bones
-                    if bone.name.startswith(CONTROL_BONE_PREFIX)
+                    (armature, bone.name) for bone in armature.data.bones if bone.name.startswith(CONTROL_BONE_PREFIX)
                 ]
             else:
                 objects = [obj for obj in empty_controls if obj.name.endswith("_TARGET")] or empty_controls
@@ -3742,7 +3965,7 @@ def _apply_jiggle(
     armature: bpy.types.Object,
     document: dict,
 ) -> int:
-    """Register the jiggle chains from the sidecar and enable the simulation."""
+    """Register the detected jiggle chains and enable the simulation."""
 
     entries = document.get("jiggle") or []
     chains: list[dict] = []
@@ -4075,13 +4298,12 @@ class SCFILE_PT_ik_panel(bpy.types.Panel):
 
         column = layout.column(align=True)
         column.operator(SCFILE_OT_generate_rig.bl_idname, text="Generate Full Rig", icon="ARMATURE_DATA")
-        column.operator(SCFILE_OT_import_ik_json.bl_idname, text="Quick IK (empties)", icon="EMPTY_DATA")
+        column.operator(SCFILE_OT_quick_ik.bl_idname, text="Quick IK (empties)", icon="EMPTY_DATA")
 
         try:
             armature = _find_armature(context, "")
         except ValueError:
-            layout.label(text="Select an armature first.", icon="ERROR")
-            layout.label(text="Export with: scfile convert --ik-json", icon="BLANK1")
+            layout.label(text="Select an imported armature first.", icon="ERROR")
             return
 
         if armature.get(RIG_MARKER):
@@ -4090,6 +4312,22 @@ class SCFILE_PT_ik_panel(bpy.types.Panel):
             row = box.row(align=True)
             row.operator(SCFILE_OT_rebuild_rig.bl_idname, text="Rebuild")
             row.operator(SCFILE_OT_toggle_deform.bl_idname, text="Deform bones")
+
+        box = layout.box()
+        box.label(text="Mask / extra models", icon="MOD_ARMATURE")
+        masks = _attached_masks(armature)
+        if _is_mask(armature):
+            target = armature.get(ATTACH_TARGET_PROPERTY)
+            box.label(text=f"Attached to: {target}", icon="LINKED")
+            box.operator(SCFILE_OT_detach_mask.bl_idname, text="Detach Mask")
+        else:
+            row = box.row(align=True)
+            row.operator(SCFILE_OT_attach_mask.bl_idname, text="Attach Mask(s)", icon="LINKED")
+            row.operator(SCFILE_OT_detach_mask.bl_idname, text="Detach", icon="UNLINKED")
+            if masks:
+                box.label(text=f"{len(masks)} attached mask(s)", icon="INFO")
+            else:
+                box.label(text="Select the mask armature with the rig.", icon="BLANK1")
 
         jiggle = _jiggle_document(armature)
         settings = getattr(armature, "scfile_jiggle", None)
@@ -4114,7 +4352,7 @@ class SCFILE_PT_ik_panel(bpy.types.Panel):
 
         if not chains:
             layout.label(text="No IK chains on this armature.", icon="INFO")
-            layout.label(text="Import a matching .ik.json sidecar.", icon="BLANK1")
+            layout.label(text="Generate a rig from the skeleton.", icon="BLANK1")
             return
 
         row = layout.row(align=True)
@@ -4198,20 +4436,13 @@ class SCFILE_PT_ik_panel(bpy.types.Panel):
         box.label(text="CUBE = pelvis / hips (move it).")
         box.label(text="Bones inside the chain are outputs, not controls.")
 
-        layout.label(text="Export with: scfile convert --ik-json", icon="BLANK1")
-
-
-def _menu_import(self, context: bpy.types.Context):
-    self.layout.operator(SCFILE_OT_generate_rig.bl_idname, text="SCFile Full Rig (.json)")
-    self.layout.operator(SCFILE_OT_import_ik_json.bl_idname, text="SCFile Quick IK (.json)")
-
 
 classes = (
     SCFILE_PG_jiggle,
     SCFILE_OT_generate_rig,
     SCFILE_OT_rebuild_rig,
     SCFILE_OT_toggle_deform,
-    SCFILE_OT_import_ik_json,
+    SCFILE_OT_quick_ik,
     SCFILE_OT_toggle_ik,
     SCFILE_OT_snap_ik_targets,
     SCFILE_OT_reset_ik,
@@ -4219,6 +4450,8 @@ classes = (
     SCFILE_OT_auto_pole,
     SCFILE_OT_hide_helpers,
     SCFILE_OT_toggle_foot_controls,
+    SCFILE_OT_attach_mask,
+    SCFILE_OT_detach_mask,
     SCFILE_OT_color_bones,
     SCFILE_OT_select_ik_controls,
     SCFILE_OT_reset_jiggle,
@@ -4231,7 +4464,6 @@ def register():
         bpy.utils.register_class(cls)
 
     bpy.types.Object.scfile_jiggle = bpy.props.PointerProperty(type=SCFILE_PG_jiggle)
-    bpy.types.TOPBAR_MT_file_import.append(_menu_import)
 
     if _jiggle_frame_change not in bpy.app.handlers.frame_change_post:
         bpy.app.handlers.frame_change_post.append(_jiggle_frame_change)
@@ -4246,8 +4478,6 @@ def unregister():
 
     if bpy.app.timers.is_registered(_jiggle_timer):
         bpy.app.timers.unregister(_jiggle_timer)
-
-    bpy.types.TOPBAR_MT_file_import.remove(_menu_import)
 
     if hasattr(bpy.types.Object, "scfile_jiggle"):
         del bpy.types.Object.scfile_jiggle

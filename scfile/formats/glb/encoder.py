@@ -205,6 +205,9 @@ class GlbEncoder(ModelEncoder):
                 name=bone.name,
                 translation=bone.position.tolist(),
                 rotation=bone.quaternion.tolist(),
+                # glTF has no bone tail: keep the source offset so tools such as
+                # the Blender autorig add-on can use accurate bone lengths.
+                extras={"tail": bone.tail.tolist()},
             )
 
             self._ctx["BONE_INDEXES"].append(index)

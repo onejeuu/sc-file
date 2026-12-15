@@ -87,8 +87,6 @@ scfile.exe model.mcsb -F glb --skeleton
 ```
 
 Эта команда экспортирует модель и её скелет в GLB. \
-Добавьте `--ik-json`, чтобы рядом появился `model.ik.json` с найденными
-IK-цепочками для Blender-плагина из [`tools/blender`](tools/blender). \
 В [руководстве по использованию][docs-usage] описаны остальные параметры.
 
 ### Установить Python пакет

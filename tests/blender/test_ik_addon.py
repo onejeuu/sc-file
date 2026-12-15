@@ -1,4 +1,4 @@
-"""Blender-bound checks for the IK sidecar and the add-on.
+"""Blender-bound checks for the autorig add-on.
 
 These tests use the official ``bpy`` wheel, which ships the Blender Python API
 without the editor. They are skipped when ``bpy`` is not installed.
@@ -12,14 +12,14 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
-from tests.fixtures import ASSETS
 
 from scfile.convert import manual
 from scfile.formats import GlbEncoder, McsbDecoder
 from scfile.options import Options
+from tests.fixtures import ASSETS
 
 
-ADDON = Path(__file__).parents[2] / "tools" / "blender" / "scfile_ik.py"
+ADDON = Path(__file__).parents[2] / "addons" / "blender" / "autorig"
 SOURCE = ASSETS / "formats/models/source/model_v15.mcsb"
 
 
@@ -29,18 +29,20 @@ def bpy() -> ModuleType:
 
 
 def _load_addon():
-    spec = importlib.util.spec_from_file_location("scfile_ik", ADDON)
+    spec = importlib.util.spec_from_file_location(
+        "scfile_autorig",
+        ADDON / "__init__.py",
+        submodule_search_locations=[str(ADDON)],
+    )
     module = importlib.util.module_from_spec(spec)
-    sys.modules["scfile_ik"] = module
+    sys.modules["scfile_autorig"] = module
     spec.loader.exec_module(module)
     module.register()
     return module
 
 
-def _imported(bpy, glb: Path):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=str(glb))
-    return next(obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE")
+def _store(armature, document: dict) -> None:
+    armature["scfile_ik_document"] = json.dumps(document)
 
 
 def _head(bpy, arm, name):
@@ -48,189 +50,48 @@ def _head(bpy, arm, name):
     return evaluated.pose.bones[name].head.copy()
 
 
-@pytest.fixture
-def rig(bpy, tmp_path: Path):
-    glb = tmp_path / "model.glb"
-    manual(McsbDecoder, GlbEncoder, SOURCE, glb, Options(ik=True))
-
-    sidecar = glb.with_name("model.ik.json")
-    document = json.loads(sidecar.read_text(encoding="utf-8"))
-
-    module = _load_addon()
-    arm = _imported(bpy, glb)
-    bpy.context.view_layer.objects.active = arm
-    arm.select_set(True)
-
-    result = bpy.ops.scfile.import_ik_json(filepath=str(sidecar))
-    assert result == {"FINISHED"}, result
-
-    yield module, arm, document
-
-    module.unregister()
-
-
 def test_addon_registers(bpy) -> None:
     module = _load_addon()
     assert module.bl_info["name"]
-    assert hasattr(bpy.ops.scfile, "import_ik_json")
+    assert module.bl_info["author"] == "oarer"
+    assert hasattr(bpy.ops.scfile, "quick_ik")
     module.unregister()
 
 
-def test_rest_pose_preserved(bpy, rig) -> None:
-    _, arm, document = rig
+def test_detects_leg_chain(bpy) -> None:
+    """The detector finds an arm/leg chain from a realistic skeleton."""
 
-    for chain in document["chains"]:
-        _, lower = chain["bones"]
-        rest = arm.data.bones[lower].head_local.copy()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    data = bpy.data.armatures.new("Armature")
+    arm = bpy.data.objects.new("Armature", data)
+    bpy.context.scene.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm
 
-        bpy.context.view_layer.update()
+    bpy.ops.object.mode_set(mode="EDIT")
+    bones = data.edit_bones
 
-        assert (_head(bpy, arm, lower) - rest).length < 2e-3
+    def add(name, head, tail, parent=None):
+        bone = bones.new(name)
+        bone.head = head
+        bone.tail = tail
+        if parent is not None:
+            bone.parent = bones[parent]
+        return bone
 
+    add("thigh.left", (0.1, 0.0, 1.0), (0.1, 0.0, 0.6))
+    add("calf.left", (0.1, 0.0, 0.6), (0.1, 0.0, 0.2), "thigh.left")
+    add("foot.left", (0.1, 0.0, 0.2), (0.1, 0.1, 0.2), "calf.left")
+    add("knee_helper.left", (0.1, 0.1, 0.6), (0.1, 0.2, 0.6), "thigh.left")
+    bpy.ops.object.mode_set(mode="OBJECT")
 
-def test_target_reached(bpy, rig) -> None:
-    _, arm, document = rig
+    module = _load_addon()
+    document = module.rig._detect(arm)
+    module.unregister()
 
-    for chain in document["chains"]:
-        upper, lower = chain["bones"]
-        ik = chain["ik_bone"]
-        constraint = next(c for c in arm.pose.bones[ik].constraints if c.type == "IK")
-
-        root = arm.data.bones[upper].head_local.copy()
-        joint = arm.data.bones[lower].head_local.copy()
-        pole = arm.data.bones[chain["pole"]["bone"]].head_local.copy()
-        length = arm.data.bones[upper].length + arm.data.bones[lower].length
-
-        direction = (joint - root).normalized()
-        sideways = pole - root
-        sideways = sideways - direction * sideways.dot(direction)
-        sideways.normalize()
-
-        target = constraint.target
-        world = arm.matrix_world @ (root + (direction * 0.55 + sideways * 0.5).normalized() * (length * 0.72))
-        from mathutils import Matrix
-
-        target.matrix_world = Matrix.Translation(world)
-        bpy.context.view_layer.update()
-
-        tip = arm.evaluated_get(bpy.context.evaluated_depsgraph_get()).pose.bones[lower].tail
-        tip_world = arm.matrix_world @ tip
-        target_world = target.matrix_world.translation
-        assert (tip_world - target_world).length < 2e-3, (tip_world - target_world).length
-
-        posed_joint = arm.matrix_world @ _head(bpy, arm, lower)
-        axis = (target_world - (arm.matrix_world @ root)).normalized()
-        joint_side = posed_joint - root
-        joint_side = joint_side - axis * joint_side.dot(axis)
-        pole_side = pole - root
-        pole_side = pole_side - axis * pole_side.dot(axis)
-
-        # The elbow/knee must stay on the pole-helper side, never flip.
-        assert joint_side.normalized().dot(pole_side.normalized()) > 0.2
-
-
-def test_lengths_preserved(bpy, rig) -> None:
-    _, arm, document = rig
-
-    for chain in document["chains"]:
-        ik = chain["ik_bone"]
-        constraint = next(c for c in arm.pose.bones[ik].constraints if c.type == "IK")
-        upper, lower = chain["bones"]
-
-        from mathutils import Vector
-
-        constraint.target.matrix_world.translation += Vector((0.05, 0.05, 0.05))
-        bpy.context.view_layer.update()
-
-        evaluated = arm.evaluated_get(bpy.context.evaluated_depsgraph_get())
-        upper_arm = evaluated.pose.bones[upper]
-        lower_arm = evaluated.pose.bones[lower]
-
-        assert (upper_arm.tail - upper_arm.head).length == pytest.approx(arm.data.bones[upper].length, abs=2e-3)
-        assert (lower_arm.tail - lower_arm.head).length == pytest.approx(arm.data.bones[lower].length, abs=2e-3)
-
-
-def test_reimport_is_idempotent(bpy, rig, tmp_path: Path) -> None:
-    _, arm, document = rig
-    sidecar = tmp_path / "model.ik.json"
-
-    for _ in range(2):
-        bpy.ops.scfile.import_ik_json(filepath=str(sidecar))
-
-    constraints = sum(
-        1 for pose_bone in arm.pose.bones for c in pose_bone.constraints if c.name.startswith("scfile_ik_")
-    )
-    helpers = [obj for obj in bpy.data.objects if obj.name.startswith("SCFILE_IK_")]
-
-    assert constraints == len(document["chains"])
-    assert len(helpers) == len(document["chains"]) * 3
-
-
-def test_controls_follow_shoulder(bpy, rig) -> None:
-    """The target must be parented to a bone outside the chain.
-
-    An armature-parented target stays in place, so rotating the shoulder drags
-    the limb towards a fixed point and it slides like a piston.
-    """
-
-    _, arm, document = rig
-
-    for chain in document["chains"]:
-        constraint = next(
-            c
-            for c in arm.pose.bones[chain["ik_bone"]].constraints
-            if c.type == "IK"
-        )
-
-        controls = [constraint.target]
-
-        cube = bpy.data.objects.get(f"SCFILE_IK_{chain['name']}_POLE")
-        assert cube is not None
-        controls.append(cube)
-
-        for control in controls:
-            assert control is not None
-            assert control.parent == arm
-            assert control.parent_type == "BONE"
-            # Must be anchored to the bone that owns the chain, not inside it.
-            assert control.parent_bone not in chain["bones"]
-
-        upper = chain["bones"][0]
-        anchor = arm.data.bones[upper].parent
-        if anchor is not None:
-            assert constraint.target.parent_bone == anchor.name
-
-
-def test_shoulder_does_not_piston(bpy, rig) -> None:
-    _, arm, document = rig
-
-    for chain in document["chains"]:
-        upper, lower = chain["bones"]
-        anchor = arm.data.bones[upper].parent
-        if anchor is None:
-            continue
-
-        def span() -> float:
-            evaluated = arm.evaluated_get(bpy.context.evaluated_depsgraph_get())
-            hand = evaluated.pose.bones[lower].tail.copy()
-            root = evaluated.pose.bones[upper].head.copy()
-            return (hand - root).length
-
-        bpy.context.view_layer.update()
-        rest = span()
-
-        pose_bone = arm.pose.bones[anchor.name]
-        pose_bone.rotation_mode = "XYZ"
-        pose_bone.rotation_euler = (0.0, 0.0, 0.4)
-        bpy.context.view_layer.update()
-
-        moved = span()
-
-        pose_bone.rotation_euler = (0.0, 0.0, 0.0)
-        bpy.context.view_layer.update()
-
-        # The limb must move as a rigid unit, not collapse towards the anchor.
-        assert moved == pytest.approx(rest, abs=2e-3), (rest, moved)
+    chain = next(chain for chain in document["chains"] if chain["kind"] == "leg")
+    assert chain["bones"] == ["thigh.left", "calf.left"]
+    assert chain["target"]["bone"] == "foot.left"
+    assert chain["pole"]["bone"] == "knee_helper.left"
 
 
 SYNTHETIC = {
@@ -295,13 +156,12 @@ def synthetic(bpy, tmp_path: Path):
 
     bpy.ops.object.mode_set(mode="OBJECT")
 
-    sidecar = tmp_path / "synthetic.ik.json"
-    sidecar.write_text(json.dumps(SYNTHETIC), encoding="utf-8")
+    _store(arm, SYNTHETIC)
 
     module = _load_addon()
     bpy.context.view_layer.objects.active = arm
     arm.select_set(True)
-    assert bpy.ops.scfile.import_ik_json(filepath=str(sidecar)) == {"FINISHED"}
+    assert bpy.ops.scfile.quick_ik() == {"FINISHED"}
 
     yield module, arm
 
@@ -336,7 +196,7 @@ def test_pole_cube_sits_on_helper_bone(bpy, synthetic) -> None:
 def test_aim_follows_the_cube(bpy, synthetic) -> None:
     """Moving the cube must move the hidden aim with it."""
 
-    from mathutils import Matrix, Vector
+    from mathutils import Vector
 
     _, arm = synthetic
     constraint = _constraint(arm)
@@ -620,8 +480,7 @@ def test_auto_pole_stores_angle(bpy, synthetic) -> None:
 def test_reimport_replaces_foot_controls(bpy, synthetic, tmp_path: Path) -> None:
     """Re-importing must not stack IK, foot or toe constraints."""
 
-    sidecar = tmp_path / "synthetic.ik.json"
-    assert bpy.ops.scfile.import_ik_json(filepath=str(sidecar)) == {"FINISHED"}
+    assert bpy.ops.scfile.quick_ik() == {"FINISHED"}
 
     _, arm = synthetic
     ik = [c for pb in arm.pose.bones for c in pb.constraints if c.name.startswith("scfile_ik_")]
@@ -687,13 +546,12 @@ def torso(bpy, tmp_path: Path):
 
     bpy.ops.object.mode_set(mode="OBJECT")
 
-    sidecar = tmp_path / "torso.ik.json"
-    sidecar.write_text(json.dumps(TORSO), encoding="utf-8")
+    _store(arm, TORSO)
 
     module = _load_addon()
     bpy.context.view_layer.objects.active = arm
     arm.select_set(True)
-    assert bpy.ops.scfile.import_ik_json(filepath=str(sidecar)) == {"FINISHED"}
+    assert bpy.ops.scfile.quick_ik() == {"FINISHED"}
 
     yield module, arm
 
@@ -812,8 +670,7 @@ def test_reset_restores_pelvis_and_spine(bpy, torso) -> None:
 
 
 def test_reimport_keeps_single_pelvis(bpy, torso, tmp_path: Path) -> None:
-    sidecar = tmp_path / "torso.ik.json"
-    assert bpy.ops.scfile.import_ik_json(filepath=str(sidecar)) == {"FINISHED"}
+    assert bpy.ops.scfile.quick_ik() == {"FINISHED"}
 
     _, arm = torso
     controls = [obj for obj in bpy.data.objects if obj.name.startswith("SCFILE_IK_")]
@@ -829,9 +686,8 @@ def test_generate_rig_creates_control_bones(bpy, synthetic, tmp_path: Path) -> N
     """The full rig replaces the empties with non-deforming control bones."""
 
     module, arm = synthetic
-    sidecar = tmp_path / "synthetic.ik.json"
 
-    assert bpy.ops.scfile.generate_rig(filepath=str(sidecar)) == {"FINISHED"}
+    assert bpy.ops.scfile.generate_rig() == {"FINISHED"}
 
     controls = [bone for bone in arm.data.bones if bone.name.startswith(module.CONTROL_BONE_PREFIX)]
     names = {bone.name for bone in controls}
@@ -862,9 +718,8 @@ def test_generate_rig_creates_control_bones(bpy, synthetic, tmp_path: Path) -> N
 
 def test_generate_rig_bone_targets_and_collections(bpy, synthetic, tmp_path: Path) -> None:
     module, arm = synthetic
-    sidecar = tmp_path / "synthetic.ik.json"
 
-    assert bpy.ops.scfile.generate_rig(filepath=str(sidecar)) == {"FINISHED"}
+    assert bpy.ops.scfile.generate_rig() == {"FINISHED"}
 
     constraint = _constraint(arm)
     assert constraint.target == arm
@@ -886,9 +741,8 @@ def test_generate_rig_target_bone_moves_limb(bpy, synthetic, tmp_path: Path) -> 
     from mathutils import Vector
 
     module, arm = synthetic
-    sidecar = tmp_path / "synthetic.ik.json"
 
-    assert bpy.ops.scfile.generate_rig(filepath=str(sidecar)) == {"FINISHED"}
+    assert bpy.ops.scfile.generate_rig() == {"FINISHED"}
 
     constraint = _constraint(arm)
     target = arm.pose.bones[constraint.subtarget]
@@ -907,15 +761,13 @@ def test_generate_rig_target_bone_moves_limb(bpy, synthetic, tmp_path: Path) -> 
 
 
 def test_generate_rig_hands_stay_while_body_moves(bpy, synthetic, tmp_path: Path) -> None:
-    from mathutils import Vector
 
     module, arm = synthetic
     document = json.loads(json.dumps(SYNTHETIC))
     document["pelvis"] = "pelvic"
-    sidecar = tmp_path / "body.ik.json"
-    sidecar.write_text(json.dumps(document), encoding="utf-8")
+    _store(arm, document)
 
-    assert bpy.ops.scfile.generate_rig(filepath=str(sidecar)) == {"FINISHED"}
+    assert bpy.ops.scfile.generate_rig() == {"FINISHED"}
 
     target = arm.pose.bones["CTRL-leg.left-IK"]
     assert target.parent.name == "CTRL-root"
@@ -953,9 +805,8 @@ def test_generate_rig_hands_stay_while_body_moves(bpy, synthetic, tmp_path: Path
 
 def test_generate_rig_fk_driver_and_regenerate(bpy, synthetic, tmp_path: Path) -> None:
     module, arm = synthetic
-    sidecar = tmp_path / "synthetic.ik.json"
 
-    assert bpy.ops.scfile.generate_rig(filepath=str(sidecar)) == {"FINISHED"}
+    assert bpy.ops.scfile.generate_rig() == {"FINISHED"}
     constraint = _constraint(arm)
     prop = module._fk_property(arm, constraint)
 
@@ -975,7 +826,7 @@ def test_generate_rig_fk_driver_and_regenerate(bpy, synthetic, tmp_path: Path) -
     bpy.ops.object.mode_set(mode="OBJECT")
 
     for _ in range(2):
-        assert bpy.ops.scfile.generate_rig(filepath=str(sidecar)) == {"FINISHED"}
+        assert bpy.ops.scfile.generate_rig() == {"FINISHED"}
 
     controls = [b for b in arm.data.bones if b.name.startswith(module.CONTROL_BONE_PREFIX)]
     constraints = [c for pb in arm.pose.bones for c in pb.constraints if c.type == "IK"]
@@ -1001,10 +852,9 @@ def test_generate_rig_adds_shoulder_control(bpy, synthetic, tmp_path: Path) -> N
     chain = document["chains"][0]
     chain["name"] = "arm.left"
     chain["kind"] = "arm"
-    sidecar = tmp_path / "shoulder.ik.json"
-    sidecar.write_text(json.dumps(document), encoding="utf-8")
+    _store(arm, document)
 
-    assert bpy.ops.scfile.generate_rig(filepath=str(sidecar)) == {"FINISHED"}
+    assert bpy.ops.scfile.generate_rig() == {"FINISHED"}
 
     control = arm.pose.bones["CTRL-shoulder-left"]
     assert control.parent.name == "pelvic"
@@ -1038,9 +888,8 @@ def test_generate_rig_adds_shoulder_control(bpy, synthetic, tmp_path: Path) -> N
 
 def test_generate_rig_spine_and_pelvis(bpy, torso, tmp_path: Path) -> None:
     module, arm = torso
-    sidecar = tmp_path / "torso.ik.json"
 
-    assert bpy.ops.scfile.generate_rig(filepath=str(sidecar)) == {"FINISHED"}
+    assert bpy.ops.scfile.generate_rig() == {"FINISHED"}
 
     assert "CTRL-pelvis" in arm.data.bones
     assert "CTRL-spine-IK" not in arm.data.bones
@@ -1114,8 +963,7 @@ def test_generate_rig_fk_switch_preserves_pose(bpy, synthetic, tmp_path: Path) -
     from mathutils import Matrix, Vector
 
     module, arm = synthetic
-    sidecar = tmp_path / "synthetic.ik.json"
-    assert bpy.ops.scfile.generate_rig(filepath=str(sidecar)) == {"FINISHED"}
+    assert bpy.ops.scfile.generate_rig() == {"FINISHED"}
 
     constraint = _constraint(arm)
     target = arm.pose.bones[constraint.subtarget]
@@ -1203,13 +1051,12 @@ def test_jiggle_physics(bpy, tmp_path: Path) -> None:
             }
         ],
     }
-    sidecar = tmp_path / "jiggle.ik.json"
-    sidecar.write_text(json.dumps(document), encoding="utf-8")
+    _store(arm, document)
 
     module = _load_addon()
 
     try:
-        assert bpy.ops.scfile.import_ik_json(filepath=str(sidecar)) == {"FINISHED"}
+        assert bpy.ops.scfile.quick_ik() == {"FINISHED"}
         assert arm.get(module.JIGGLE_MARKER)
 
         leaf = arm.pose.bones["test_jiggle_1"]
@@ -1231,5 +1078,92 @@ def test_jiggle_physics(bpy, tmp_path: Path) -> None:
 
         assert max(angles) > math.radians(1.0)
         assert angles[-1] < max(angles) * 0.5
+    finally:
+        module.unregister()
+
+
+def test_attach_mask_follows_main_rig(bpy, tmp_path: Path) -> None:
+    """A mask imported as a separate armature must follow the main rig."""
+
+    glb = tmp_path / "mask_model.glb"
+    manual(McsbDecoder, GlbEncoder, SOURCE, glb, Options(skeleton=True))
+
+    module = _load_addon()
+
+    try:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.gltf(filepath=str(glb))
+        bpy.ops.import_scene.gltf(filepath=str(glb))
+
+        armatures = [obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"]
+        assert len(armatures) == 2
+
+        main, mask = armatures
+        mask.location.x += 3.0
+        bpy.context.view_layer.update()
+
+        count = module._attach_mask(bpy.context, main, mask)
+        assert count > 0
+        assert mask.get(module.ATTACH_TARGET_PROPERTY) == main.name
+        assert mask.parent == main
+
+        bone = next(
+            pose_bone.name
+            for pose_bone in main.pose.bones
+            if pose_bone.name in mask.pose.bones and not pose_bone.name.startswith("CTRL-")
+        )
+        main.pose.bones[bone].rotation_mode = "XYZ"
+        main.pose.bones[bone].rotation_euler.x += 0.5
+        bpy.context.view_layer.update()
+
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        expected = main.evaluated_get(depsgraph).pose.bones[bone].matrix
+        actual = mask.evaluated_get(depsgraph).pose.bones[bone].matrix
+        difference = max(abs(expected[row][column] - actual[row][column]) for row in range(4) for column in range(4))
+        assert difference < 1e-4
+
+        module._detach_mask(bpy.context, mask)
+        assert not mask.get(module.ATTACH_TARGET_PROPERTY)
+        assert not any(
+            constraint.name.startswith(module.ATTACH_CONSTRAINT_PREFIX)
+            for pose_bone in mask.pose.bones
+            for constraint in pose_bone.constraints
+        )
+    finally:
+        module.unregister()
+
+
+def test_attach_mask_operator_when_only_mask_selected(bpy, tmp_path: Path) -> None:
+    """Attaching must not require guessing which armature is the main rig."""
+
+    glb = tmp_path / "mask_operator.glb"
+    manual(McsbDecoder, GlbEncoder, SOURCE, glb, Options(skeleton=True))
+
+    module = _load_addon()
+
+    try:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.gltf(filepath=str(glb))
+        bpy.ops.import_scene.gltf(filepath=str(glb))
+
+        armatures = [obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"]
+        assert len(armatures) == 2
+
+        main, mask = armatures
+        bpy.ops.object.select_all(action="DESELECT")
+        main.select_set(True)
+        bpy.context.view_layer.objects.active = main
+        bpy.ops.object.mode_set(mode="EDIT")
+        main.data.edit_bones.new("main_only_bone")
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+        mesh = next(obj for obj in bpy.context.scene.objects if obj.type == "MESH" and obj.parent == mask)
+        bpy.ops.object.select_all(action="DESELECT")
+        mesh.select_set(True)
+        bpy.context.view_layer.objects.active = mask
+
+        assert bpy.ops.scfile.attach_mask() == {"FINISHED"}
+        assert mask.get(module.ATTACH_TARGET_PROPERTY) == main.name
+        assert not main.get(module.ATTACH_TARGET_PROPERTY)
     finally:
         module.unregister()

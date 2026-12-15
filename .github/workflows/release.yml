@@ -195,11 +195,9 @@ jobs:
             | Windows | Setup | [scfile_windows_setup_x64.exe](https://github.com/onejeuu/sc-file/releases/download/${{ github.ref_name }}/scfile_windows_setup_x64.exe) |
             | Windows | Portable | [scfile_windows_portable_x64.exe](https://github.com/onejeuu/sc-file/releases/download/${{ github.ref_name }}/scfile_windows_portable_x64.exe) |
             | Linux (glibc) | Portable | [scfile_linux_portable_x64](https://github.com/onejeuu/sc-file/releases/download/${{ github.ref_name }}/scfile_linux_portable_x64) |
-            | Blender 4.2+ | Add-on | [scfile_ik.py](https://github.com/onejeuu/sc-file/releases/download/${{ github.ref_name }}/scfile_ik.py) |
 
             ${{ steps.meta.outputs.prerelease == 'false' && format('**API Changelog:** [`{0}`]({1})', github.ref_name, steps.meta.outputs.changelog) || '' }}
           files: |
             artifacts/windows-binaries/scfile_windows_setup_x64.exe
             artifacts/windows-binaries/scfile_windows_portable_x64.exe
             artifacts/linux-binary/scfile_linux_portable_x64
-            tools/blender/scfile_ik.py

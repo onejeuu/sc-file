@@ -2,6 +2,25 @@
 📋 Changelog
 ==================================================
 
+.. _unreleased:
+
+Unreleased
+==================================================
+
+✨ Added
+----------------------------------------
+
+* GLB export stores the bone ``tail`` in each joint node's ``extras``, so tools
+  can use accurate bone lengths instead of relying on the importer's guess.
+* Blender add-on ``addons/blender/autorig``: builds rigify-style control rigs,
+  IK chains and jiggle physics directly from the imported skeleton.
+
+🐛 Fixed
+----------------------------------------
+
+* ``dist/scfile.exe`` no longer crashes with ``UnicodeEncodeError`` when the console uses a
+  legacy code page (for example cp1251) and progress markers cannot be encoded.
+
 .. _v6.6.0:
 
 v6.6.0 (2026-12-09)
@@ -20,7 +39,6 @@ v6.6.0 (2026-12-09)
 ----------------------------------------
 
 * **Templates:** updated ``EFKMODEL.bt`` for model version ``6``.
-
 
 
 .. _v6.5.0:

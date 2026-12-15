@@ -208,7 +208,6 @@ class ConvertForm(QWidget):
         return Options(
             skeleton=self.skeleton.isEnabled() and self.skeleton.isChecked(),
             animation=self.animation.isEnabled() and self.animation.isChecked(),
-            ik=self.ik.isEnabled() and self.ik.isChecked(),
             output_formats={ModelContent: self.selected_format},
             on_conflict=self.conflict.value,
         )
@@ -306,22 +305,17 @@ class ConvertForm(QWidget):
         feature_layout.setSpacing(8)
         self.skeleton = QCheckBox(strings.get("format.models.skeleton"))
         self.animation = QCheckBox(strings.get("format.models.animation"))
-        self.ik = QCheckBox(strings.get("format.models.ik"))
-        for action in (self.skeleton, self.animation, self.ik):
+        for action in (self.skeleton, self.animation):
             action.setStyleSheet(Styles.CHECKBOX)
             action.setCursor(Qt.CursorShape.PointingHandCursor)
+            action.setChecked(True)
             action.toggled.connect(lambda _: self.changed.emit())
             feature_layout.addWidget(action)
-        self.skeleton.setChecked(True)
-        self.animation.setChecked(True)
         feature_layout.addStretch()
         self.skeleton_cursor = DisabledCursor(self.skeleton)
         self.animation_cursor = DisabledCursor(self.animation)
-        self.ik_cursor = DisabledCursor(self.ik)
         self.skeleton.toggled.connect(lambda enabled: self.animation.setChecked(False) if not enabled else None)
-        self.skeleton.toggled.connect(lambda enabled: self.ik.setChecked(False) if not enabled else None)
         self.animation.toggled.connect(lambda enabled: self.skeleton.setChecked(True) if enabled else None)
-        self.ik.toggled.connect(lambda enabled: self.skeleton.setChecked(True) if enabled else None)
         self.model_format.currentIndexChanged.connect(self._sync_features)
         self._sync_features()
 
@@ -348,7 +342,6 @@ class ConvertForm(QWidget):
         for feature, cursor in (
             (Feature.SKELETON, self.skeleton_cursor),
             (Feature.ANIMATION, self.animation_cursor),
-            (Feature.SKELETON, self.ik_cursor),
         ):
             cursor.set(
                 encoder is not None and issubclass(encoder, ModelEncoder) and encoder.supports(feature),

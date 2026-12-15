@@ -66,39 +66,6 @@ Use :doc:`Animation <animate>` for these tasks.
 
 
 ----------------------------------------
-IK sidecar
-----------------------------------------
-
-| Source models contain no IK constraints, only helper bones such as
-  ``*_elbow_helper`` and ``*_knee_helper``.
-| The ``--ik-json`` flag writes a sidecar document with the detected limb
-  chains next to the converted model:
-
-.. code-block:: bash
-
-  scfile convert "hound.mcsb" --model-format glb --ik-json
-
-.. code-block:: text
-  :caption: Output
-
-  hound.glb
-  hound.ik.json
-
-The document contains every bone with its parent and head/tail position, the
-detected arm, leg and torso (``spine``) chains, their target bones, the pole
-helpers, and the ``pelvis`` bone used for the hip control.
-It can be applied in Blender with the add-on from ``tools/blender`` in the
-repository. **Generate Full Rig** turns it into a rigify-style control rig with
-root/pelvis/head controls, IK and pole targets for limbs, an FK spine chain,
-foot/toe handles, FK controls and per-chain IK influence; controls use scaled
-custom-shape widgets in Pose mode.
-**Quick IK** creates the lighter empty-based constraints instead.
-
-The flag also enables skeleton parsing, so ``--skeleton`` is not required.
-Only ``.glb`` and ``.fbx`` targets are meaningful: ``.obj`` has no armature.
-
-
-----------------------------------------
 Output
 ----------------------------------------
 
@@ -201,7 +168,7 @@ Add files or folders to Sources.
 You can also drag and drop them into the drop zone or paste them with ``Ctrl+V``.
 
 Format cards select which source groups to convert.
-In the models group, you can select the required format and options for the skeleton, embedded animations, and the IK sidecar.
+In the models group, you can select the required format and options for the skeleton and embedded animations.
 
 Results can be saved next to source files or to a specified save path.
 
@@ -216,7 +183,6 @@ Command line
 
    scfile convert "C:/assets"
    scfile convert "model.mcsb" --model-format glb --skeleton
-   scfile convert "model.mcsb" --model-format glb --ik-json
    scfile convert "C:/assets" --output "D:/output" --layout relative
 
 :ref:`Full command options → <cli-convert>`
