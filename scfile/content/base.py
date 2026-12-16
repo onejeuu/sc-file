@@ -55,7 +55,7 @@ class TextureContent(BaseContent):
 
     @property
     def is_compressed(self) -> bool:
-        return self.fourcc in (b"DXT1", b"DXT3", b"DXT5", b"ATI1", b"ATI2", b"DX10")
+        return self.meta.format in (b"DXT1", b"DXT3", b"DXT5", b"DXN_X", b"DXN_XY", b"BC7")
 
     @property
     def fourcc(self) -> bytes:
@@ -68,6 +68,12 @@ class TextureContent(BaseContent):
                 return b"DX10"
             case _:
                 return self.meta.format
+
+    @property
+    def bytes_per_pixel(self) -> int:
+        if self.meta.format == b"RGBA32F":
+            return 16
+        return 4
 
 
 @dataclass

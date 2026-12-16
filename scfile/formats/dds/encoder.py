@@ -43,7 +43,7 @@ class DdsEncoder(Encoder[TextureContent]):
     def _add_pixelformat(self):
         self.io.value(F.U32, DDS.PF.SIZE)  # dwSize
 
-        if self.data.is_compressed:
+        if self.data.is_compressed or self.data.fourcc == b"DX10":
             self._add_pf_fourcc()
         else:
             self._add_pf_rgb()
@@ -95,9 +95,7 @@ class DdsEncoder(Encoder[TextureContent]):
 
     @property
     def _pitch(self) -> int:
-        bytes_per_pixel = 4
-        aligned_width = (self.data.width * bytes_per_pixel + 3) & ~3
-        return aligned_width
+        return (self.data.width * self.data.bytes_per_pixel + 3) & ~3
 
     @property
     def _pitch_or_linear_size(self) -> int:
