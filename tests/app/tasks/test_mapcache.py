@@ -2,8 +2,6 @@ from pathlib import Path
 from shutil import copyfile
 from threading import Event
 
-from tests.fixtures import ASSETS
-
 from scfile import exceptions
 from scfile.app.events import TaskError, TaskEvent, TaskItem, TaskItemFailure, TaskStarted
 from scfile.app.tasks import TaskContext, execute
@@ -11,6 +9,7 @@ from scfile.app.tasks.mapcache import MapCacheTask, _merge_batch, _merge_region
 from scfile.convert import mapcache
 from scfile.core import Resources
 from scfile.options import Options
+from tests.fixtures import ASSETS
 
 
 def test_missing(tmp_path: Path) -> None:
@@ -34,16 +33,16 @@ def test_empty(tmp_path: Path) -> None:
     assert isinstance(events[1].error, exceptions.RegionError)
 
 
-def test_default_output_for_file(tmp_path: Path, monkeypatch) -> None:
+def test_default_output_for_file(tmp_path: Path) -> None:
     source = tmp_path / "reg.0.0.mdat"
-    source.write_bytes(b"data")
-    monkeypatch.setattr(mapcache, "merge", lambda *args: ("r.0.0.mca", 1))
+    copyfile(ASSETS / "formats/region/source/r.0.0.mdat", source)
     events = []
 
-    execute(MapCacheTask(source, None, Options(), workers=1), events.append)
+    execute(MapCacheTask(source, None, Options(mdat_version=5), workers=1), events.append)
 
     item = next(event for event in events if isinstance(event, TaskItem))
     assert item.output == tmp_path / "r.0.0.mca"
+    assert (tmp_path / "r.0.0.mca").is_file()
     assert not (tmp_path / "mca").exists()
 
 
@@ -131,10 +130,7 @@ def test_merge_result(tmp_path: Path, monkeypatch) -> None:
 
 def test_merge_batch_stops_after_cancellation(tmp_path: Path, monkeypatch) -> None:
     cancelled = Event()
-    regions = tuple(
-        (mapcache.Region(index, 0), [tmp_path / f"r.{index}.0.mdat"])
-        for index in range(3)
-    )
+    regions = tuple((mapcache.Region(index, 0), [tmp_path / f"r.{index}.0.mdat"]) for index in range(3))
     processed: list[mapcache.Region] = []
 
     def merge(key: mapcache.Region, *args: object) -> tuple[str, int]:
@@ -190,10 +186,7 @@ def test_parallel_merge(tmp_path: Path) -> None:
     items = [event for event in events if isinstance(event, TaskItem)]
     assert len(items) == 2
     assert {item.output for item in items} == {output / "r.0.0.mca", output / "r.1.0.mca"}
-    assert all(
-        item.output is not None and item.output.is_file()
-        for item in items
-    )
+    assert all(item.output is not None and item.output.is_file() for item in items)
     assert summary.files.written == 2
 
 

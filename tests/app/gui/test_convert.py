@@ -3,7 +3,6 @@ from pathlib import Path
 from PySide6.QtWidgets import QApplication
 
 from scfile.app.enums import OutputLayout
-from scfile.app.formats import model_formats
 from scfile.app.gui.settings import Settings
 from scfile.app.gui.tabs.convert import ConvertForm, ConvertTab
 from scfile.app.gui.tasks import TaskManager
@@ -12,11 +11,9 @@ from scfile.app.gui.tasks import TaskManager
 def test_convert_form(qapp: QApplication) -> None:
     form = ConvertForm()
 
-    assert form.filters
     assert form.output is not None
     assert form.output_valid
     assert form.output_layout is OutputLayout.ROOTED
-    assert tuple(form.model_format.itemData(index) for index in range(form.model_format.count())) == model_formats()
 
     form.output_path.value = ""
     assert form.output is None

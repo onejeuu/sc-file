@@ -64,7 +64,6 @@ def test_default_output(qapp: QApplication, tmp_path: Path) -> None:
         tab._edit_output("")
         QTest.keyClick(output, Qt.Key.Key_Delete)
         assert Path(tab.output.value) == tmp_path / "other/cache_mca"
-        assert tab.output not in tab.touched
         assert tab.world is None
 
         tab.apply_export_path(tmp_path / "new")

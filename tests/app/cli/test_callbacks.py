@@ -7,19 +7,6 @@ from scfile import __version__
 from scfile.app import updates
 from scfile.app.cli import callbacks, scfile
 from scfile.app.enums import UpdateStatus
-from scfile.app.formats import FORMAT_SPECS
-
-
-def test_version(monkeypatch) -> None:
-    calls: list[tuple[Any, ...]] = []
-    monkeypatch.setattr(callbacks.console, "version", lambda *args: calls.append(args))
-
-    result = CliRunner().invoke(scfile, ["--version"])
-
-    assert result.exit_code == 0
-    assert len(calls) == 1
-    assert calls[0][0]
-    assert tuple(calls[0][2]) == tuple(FORMAT_SPECS.values())
 
 
 def test_version_output() -> None:
@@ -27,6 +14,9 @@ def test_version_output() -> None:
 
     assert result.exit_code == 0
     assert f"scfile {__version__}" in result.output
+    assert ".mcvd + .mcsb" in result.output
+    assert "itemnames.dat" in result.output
+    assert ".mca" in result.output
 
 
 def test_updates(monkeypatch) -> None:

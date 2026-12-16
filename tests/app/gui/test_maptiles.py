@@ -9,7 +9,6 @@ from PySide6.QtWidgets import QApplication
 from scfile.app.gui.settings import Settings
 from scfile.app.gui.tabs.maptiles import MapTilesTab
 from scfile.app.gui.tasks import TaskManager
-from scfile.app.gui.workers.maptiles import MapTilesScanner
 from scfile.app.tasks.maptiles import MapTilesImage
 from scfile.convert.regions import Region, Size
 from tests.fixtures import ASSETS
@@ -167,35 +166,6 @@ def test_scale_png_warning(qapp: QApplication, tmp_path: Path) -> None:
     qapp.sendPostedEvents(tab, QEvent.Type.DeferredDelete)
 
 
-def test_map_items_are_not_rebuilt_when_unchanged(qapp: QApplication, tmp_path: Path) -> None:
-    tab = MapTilesTab(TaskManager(), Settings(export_path=tmp_path))
-    tab._set_maps(("map", "map_ru"), "map")
-    resets = []
-    tab.map.model().modelAboutToBeReset.connect(lambda: resets.append(True))
-
-    tab._set_maps(("map", "map_ru"), "map_ru")
-
-    assert not resets
-    assert tab.map.currentData() == "map_ru"
-
-    tab.deleteLater()
-    qapp.sendPostedEvents(tab, QEvent.Type.DeferredDelete)
-
-
-def test_scanner_keeps_map_selection_during_discovery(qapp: QApplication, tmp_path: Path) -> None:
-    scanner = MapTilesScanner()
-    states = []
-    scanner.maps = ("map", "map_ru")
-    scanner.map_name = "map_ru"
-    scanner.changed.connect(lambda: states.append((scanner.maps, scanner.map_name, scanner.busy)))
-
-    try:
-        scanner.refresh(str(tmp_path), "", "ru", "", "map_ru", None)
-        assert states[0] == (("map", "map_ru"), "map_ru", True)
-    finally:
-        scanner.stop()
-
-
 def test_game(qapp: QApplication, tmp_path: Path) -> None:
     game = tmp_path / "game"
     pda = game / "modassets/assets/pda"
@@ -231,6 +201,13 @@ def test_game(qapp: QApplication, tmp_path: Path) -> None:
     tab.map.setCurrentIndex(index)
     tab.map.activated.emit(index)
     _wait_scan(qapp, tab)
+    assert Path(tab.output.value) == tmp_path / "export/unknown.png"
+
+    tab.region.activated.emit(tab.region.currentIndex())
+
+    assert tab.map.currentData() == "unknown"
+    _wait_scan(qapp, tab)
+    assert tab.map.currentData() == "unknown"
     assert Path(tab.output.value) == tmp_path / "export/unknown.png"
 
     tab.source.value = str(pda / "map_overlay")

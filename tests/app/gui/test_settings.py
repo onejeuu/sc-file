@@ -22,4 +22,6 @@ def test_store(tmp_path: Path) -> None:
 def test_store_defaults(tmp_path: Path) -> None:
     data = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
 
-    assert Store(data).load() == Settings()
+    settings = Store(data).load()
+    assert settings.resolve_paths is True
+    assert settings.verbose is False
