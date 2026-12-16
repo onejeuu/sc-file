@@ -1,5 +1,6 @@
 from collections.abc import Callable, Iterable, Iterator
 from concurrent import futures
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from multiprocessing import get_context
 
 from scfile.app.consts import DEFAULT_WORKERS, MAX_WORKERS
@@ -27,9 +28,9 @@ def parallel[Input, Output](
 
     pool: futures.Executor
     if cancelled is None:
-        pool = futures.ThreadPoolExecutor(max_workers=max_workers)
+        pool = ThreadPoolExecutor(max_workers=max_workers)
     else:
-        pool = futures.ProcessPoolExecutor(max_workers=max_workers, mp_context=get_context("spawn"))
+        pool = ProcessPoolExecutor(max_workers=max_workers, mp_context=get_context("spawn"))
 
     with pool:
         pending: set[futures.Future[Output]] = set()
