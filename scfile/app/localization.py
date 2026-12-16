@@ -35,5 +35,7 @@ def docs_language(lang: Lang) -> DocsLang:
 
 
 LANG: Lang = system_language()
-DOCS_LANG: DocsLang = docs_language(LANG)
-DOCS_URL: str = f"https://{DOCS}/{DOCS_LANG}"
+
+
+def docs_url(lang: Lang) -> str:
+    return f"https://{DOCS}/{docs_language(lang)}"

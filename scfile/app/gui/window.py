@@ -32,7 +32,7 @@ from scfile.app.gui.tasks import TaskManager
 from scfile.app.gui.widgets.footer import FooterWidget
 from scfile.app.gui.widgets.titlebar import TitleBar, WindowResizeFrame
 from scfile.app.gui.widgets.updates import VersionWidget
-from scfile.app.localization import DOCS_URL
+from scfile.app.localization import docs_url
 
 
 SIDEBAR_COLLAPSED_WIDTH = 56
@@ -176,11 +176,12 @@ class MainWindow(QMainWindow):
         self.convert = ConvertTab(self.tasks, self.settings)
         self.convert.error.connect(self.feedback)
         self.convert.settings_changed.connect(self._save_settings)
+        docs = docs_url(strings.LANG)
         self._add_tab(
             self.convert,
             "tab.convert",
             "assets/tab.convert.png",
-            help_url=f"{DOCS_URL}/latest/usage/convert.html",
+            help_url=f"{docs}/latest/usage/convert.html",
         )
 
         self.animate = AnimateTab(self.tasks, self.settings)
@@ -188,7 +189,7 @@ class MainWindow(QMainWindow):
             self.animate,
             "tab.animate",
             "assets/tab.animate.png",
-            help_url=f"{DOCS_URL}/latest/usage/animate.html",
+            help_url=f"{docs}/latest/usage/animate.html",
         )
 
         self.maptiles = MapTilesTab(self.tasks, self.settings)
@@ -197,7 +198,7 @@ class MainWindow(QMainWindow):
             self.maptiles,
             "tab.maptiles",
             "assets/tab.maptiles.png",
-            help_url=f"{DOCS_URL}/latest/usage/maptiles.html",
+            help_url=f"{docs}/latest/usage/maptiles.html",
         )
 
         self.mapcache = MapCacheTab(self.tasks, self.settings)
@@ -205,7 +206,7 @@ class MainWindow(QMainWindow):
             self.mapcache,
             "tab.mapcache",
             "assets/tab.mapcache.png",
-            help_url=f"{DOCS_URL}/latest/usage/mapcache.html",
+            help_url=f"{docs}/latest/usage/mapcache.html",
         )
 
         self.sidebar.addStretch()

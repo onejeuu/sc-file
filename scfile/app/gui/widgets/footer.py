@@ -3,7 +3,7 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 from scfile import __repository__ as REPO
 from scfile.app.gui import strings
 from scfile.app.gui.styles import Styles
-from scfile.app.localization import DOCS_URL
+from scfile.app.localization import docs_url
 
 from .link import LinkWidget
 
@@ -24,7 +24,7 @@ class FooterWidget(QWidget):
         links_layout.setSpacing(10)
 
         repo = LinkWidget(text=f"{REPO}", url=f"https://github.com/{REPO}")
-        docs = LinkWidget(text=strings.get("label.footer.docs"), url=DOCS_URL)
+        docs = LinkWidget(text=strings.get("label.footer.docs"), url=docs_url(strings.LANG))
 
         links_layout.addWidget(repo)
         links_layout.addWidget(docs)

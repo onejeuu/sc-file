@@ -11,7 +11,7 @@ from . import console
 from .cli import run as run_cli
 
 
-def _prepare_streams() -> None:
+def _utf8_encoding() -> None:
     for stream in (sys.stdout, sys.stderr):
         if isinstance(stream, io.TextIOWrapper):
             with suppress(OSError, ValueError):
@@ -42,11 +42,7 @@ def run_gui() -> int:  # pragma: no cover
 
 def main() -> Never:
     multiprocessing.freeze_support()
-    _prepare_streams()
-
-    for stream in (sys.stdout, sys.stderr):
-        if isinstance(stream, io.TextIOWrapper):
-            stream.reconfigure(encoding="utf-8", errors="replace")
+    _utf8_encoding()
 
     try:
         args = sys.argv[1:]
