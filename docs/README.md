@@ -24,12 +24,12 @@ Documentation on using the application and library is available on [Read the Doc
 ## Repository Structure
 
 - 📁 [`scfile/`](../scfile/): library and application source code.
-  - 📁 [`core/`](../scfile/core/): base classes for format handlers, decoders and encoders, resource management.
+  - 📁 [`core/`](../scfile/core/): base abstractions and shared mechanisms for handling file formats.
   - 📁 [`content/`](../scfile/content/): intermediate data representation (`Content`).
   - 📁 [`io/`](../scfile/io/): structured binary I/O.
   - 📁 [`formats/`](../scfile/formats/): file format implementations grouped by format.
     - 🐍 [`registry.py`](../scfile/formats/registry.py): registry of handlers and conversion routes.
-  - 📁 [`convert/`](../scfile/convert/): file conversion, animation combining and map export operations.
+  - 📁 [`convert/`](../scfile/convert/): implementation of data transformation workflows.
   - 📁 [`app/`](../scfile/app/): application layer shared by CLI and GUI.
     - 📁 [`cli/`](../scfile/app/cli/): command-line interface.
       - 📁 [`cmd/`](../scfile/app/cli/cmd/): CLI commands.
