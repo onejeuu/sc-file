@@ -39,8 +39,17 @@ def _animation(paths: tuple[Path, ...]) -> AnimateCommand | None:
 
     stem = animation.stem.lower()
     weapon_fp = "fp_" in stem or "wpn_" in stem
-    if weapon_fp and len(models) in (1, 2):
-        return AnimateCommand.ARMS
+
+    if weapon_fp:
+        if len(models) == 1:
+            return AnimateCommand.ARMS
+
+        if len(models) == 2:
+            hands = sum("hands" in model.stem.lower() for model in models)
+            if hands == 1:
+                return AnimateCommand.ARMS
+
+        return None
 
     if len(models) == 1:
         return AnimateCommand.FACE

@@ -28,8 +28,8 @@ from .routing import resolve
 def scfile() -> None: ...
 
 
-scfile.add_command(animate)
 scfile.add_command(convert)
+scfile.add_command(animate)
 scfile.add_command(mapcache)
 scfile.add_command(maptiles)
 
