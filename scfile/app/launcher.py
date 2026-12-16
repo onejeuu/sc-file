@@ -7,7 +7,7 @@ from typing import Never
 import click
 from rich.text import Text
 
-from .cli import console
+from . import console
 from .cli import run as run_cli
 
 

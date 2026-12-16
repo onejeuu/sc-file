@@ -3,7 +3,7 @@ from collections.abc import Callable
 import pytest
 from rich.text import Text
 
-from scfile.app.cli import console
+from scfile.app import console
 
 
 @pytest.mark.parametrize(

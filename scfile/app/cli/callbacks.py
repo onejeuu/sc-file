@@ -3,8 +3,7 @@ from rich.markdown import Markdown
 from rich.text import Text
 
 from scfile import __version__ as SEMVER
-from scfile.app import updates
-from scfile.app.cli import console
+from scfile.app import console, updates
 from scfile.app.enums import UpdateStatus
 from scfile.app.formats import FORMAT_SPECS
 from scfile.app.version import Version
