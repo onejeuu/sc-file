@@ -90,7 +90,10 @@ class MapCacheTask(Task):
         self,
         context: TaskContext,
     ) -> Iterator[TaskEvent]:
-        output = (self.output or self.source.with_name(f"{self.source.name}_mca")).resolve()
+        default_output = (
+            self.source.parent if self.source.is_file() else self.source.with_name(f"{self.source.name}_mca")
+        )
+        output = (self.output or default_output).resolve()
         options = options_for_path(self.options, self.source)
 
         result = mapcache.scan(self.source, context.cancelled.is_set)

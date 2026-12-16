@@ -15,13 +15,17 @@ from scfile.options import Options
 
 def test_version_from_path() -> None:
     assert version_from_path(Path("game/map_cache/6.1")) == 6
+    assert version_from_path(Path("game/map_cache/6.1/reg.0.0.mdat")) == 6
     assert supported_version_from_path(Path("game/map_cache/6.1")) == 6
+    assert supported_version_from_path(Path("game/map_cache/6.1/reg.0.0.mdat")) == 6
     assert supported_version_from_path(Path("game/map_cache/8.0")) is None
 
 
 def test_options_for_path_keeps_explicit_version() -> None:
     assert options_for_path(Options(), Path("game/map_cache/5.0")).mdat_version == 5
+    assert options_for_path(Options(), Path("game/map_cache/5.0/reg.0.0.mdat")).mdat_version == 5
     assert options_for_path(Options(mdat_version=7), Path("game/map_cache/5.0")).mdat_version == 7
+    assert options_for_path(Options(mdat_version=7), Path("game/map_cache/5.0/reg.0.0.mdat")).mdat_version == 7
 
 
 def test_mapcache_task_shares_resources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

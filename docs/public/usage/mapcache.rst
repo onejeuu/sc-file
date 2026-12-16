@@ -2,7 +2,7 @@
 ==================================================
 
 
-| :ref:`mapcache <cli-mapcache>` merges ``.mdat`` cache files into Minecraft ``.mca`` region files.
+| :ref:`mapcache <cli-mapcache>` merges ``.mdat`` cache file(s) into Minecraft ``.mca`` region file(s).
 
 | Cache files are named ``reg.<x>.<z>.mdat`` and are stored under ``stalcraft/map_cache/<version>``.
 | Output files are named ``r.<x>.<z>.mca``.
@@ -141,6 +141,7 @@ Convert cache files
 .. code-block:: console
 
    scfile mapcache "stalcraft/map_cache/7.0" --output ".minecraft/saves/MapPreview/region"
+   scfile mapcache "stalcraft/map_cache/7.0/reg.0.0.mdat" --output ".minecraft/saves/MapPreview/region"
    scfile mapcache "D:/legacy" --version "5" --output ".minecraft/saves/Legacy/region"
 
 :ref:`Full command options → <cli-mapcache>`

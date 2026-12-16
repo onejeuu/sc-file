@@ -34,6 +34,30 @@ def test_empty(tmp_path: Path) -> None:
     assert isinstance(events[1].error, exceptions.RegionError)
 
 
+def test_default_output_for_file(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "reg.0.0.mdat"
+    source.write_bytes(b"data")
+    monkeypatch.setattr(mapcache, "merge", lambda *args: ("r.0.0.mca", 1))
+    events = []
+
+    execute(MapCacheTask(source, None, Options(), workers=1), events.append)
+
+    item = next(event for event in events if isinstance(event, TaskItem))
+    assert item.output == tmp_path / "r.0.0.mca"
+    assert not (tmp_path / "mca").exists()
+
+
+def test_default_output_for_directory(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "map_cache"
+    source.mkdir()
+    monkeypatch.setattr(mapcache, "scan", lambda *args: mapcache.ScanResult([], []))
+
+    events = list(MapCacheTask(source, None, Options()).run(TaskContext()))
+
+    assert isinstance(events[0], TaskStarted)
+    assert events[0].output == tmp_path / "map_cache_mca"
+
+
 def test_invalid(tmp_path: Path) -> None:
     (tmp_path / "invalid.mdat").write_bytes(b"data")
     events = []

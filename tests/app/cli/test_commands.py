@@ -65,6 +65,31 @@ def test_convert_options(
     assert task.options.on_conflict is OnConflict.RENAME
 
 
+def test_convert_default_formats(
+    tmp_path: Path,
+    command_runner: Callable[[Any, TaskKind, bool], list[Any]],
+) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    tasks = command_runner(convert_module, TaskKind.CONVERT, False)
+
+    result = CliRunner().invoke(scfile, ["convert", str(source)])
+
+    assert result.exit_code == 0
+    assert ".mcsb" in tasks[0].filters
+    assert ".mdat" not in tasks[0].filters
+
+
+def test_convert_mdat_filter_is_not_available(tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+
+    result = CliRunner().invoke(scfile, ["convert", str(source), "-I", "mdat"])
+
+    assert result.exit_code == 2
+    assert "Invalid value for '-I'" in result.output
+
+
 @pytest.mark.parametrize("layout", OutputLayout)
 def test_convert_layout(tmp_path: Path, layout: OutputLayout) -> None:
     source = tmp_path / "source"
@@ -197,6 +222,20 @@ def test_mapcache(
     assert not task.options.mdat_biomes
     assert not task.options.mdat_materials
     assert not task.options.mca_backup
+
+
+def test_mapcache_file(
+    tmp_path: Path,
+    command_runner: Callable[[Any, TaskKind, bool], list[Any]],
+) -> None:
+    source = tmp_path / "reg.0.0.mdat"
+    source.write_bytes(b"data")
+    tasks = command_runner(mapcache_module, TaskKind.MAPCACHE, False)
+
+    result = CliRunner().invoke(scfile, ["mapcache", str(source)])
+
+    assert result.exit_code == 0
+    assert tasks[0].source == source
 
 
 def test_maptiles_game_region(

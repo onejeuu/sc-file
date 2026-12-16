@@ -28,6 +28,13 @@ def test_resolve_mapcache(tmp_path: Path) -> None:
     assert routing.resolve([str(source)])[0] == "mapcache"
 
 
+def test_resolve_mdat_file(tmp_path: Path) -> None:
+    source = tmp_path / "reg.0.0.mdat"
+    source.touch()
+
+    assert routing.resolve([str(source)]) == ["mapcache", str(source)]
+
+
 def test_animation() -> None:
     assert routing._animation((Path("library.mcal"), Path("model.mcsb"))) is AnimateCommand.BODY
     assert routing._animation((Path("model.mcsb"), Path("library.mcal"))) is AnimateCommand.BODY

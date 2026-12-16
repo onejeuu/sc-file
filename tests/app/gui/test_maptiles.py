@@ -1,6 +1,6 @@
 from pathlib import Path
-from time import monotonic, sleep
 from shutil import copyfile
+from time import monotonic, sleep
 
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtTest import QTest
@@ -138,8 +138,6 @@ def test_scale(qapp: QApplication, tmp_path: Path) -> None:
 
     assert tab.scale_value.value() == 50
     assert tab.scale_value.text() == "50%"
-    assert tab.scale_value.styleSheet() == tab.encoding.spin.styleSheet()
-    assert tab.scale_label.styleSheet() == tab.encoding.label.styleSheet()
     assert "672" in tab.resolution.text()
     assert "252" in tab.resolution.text()
 

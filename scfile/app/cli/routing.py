@@ -13,7 +13,7 @@ def resolve(args: list[str]) -> list[str]:
 
 def _command(paths: tuple[Path, ...]) -> tuple[CliCommand | AnimateCommand, ...]:
     source = paths[0]
-    if source.is_dir() and "map_cache" in source.parts:
+    if source.suffix.lower() == ".mdat" or (source.is_dir() and "map_cache" in source.parts):
         return (CliCommand.MAPCACHE,)
 
     animation = _animation(paths)

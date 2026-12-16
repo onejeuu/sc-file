@@ -47,7 +47,12 @@ def scan(
     files: list[Path] = []
     errors: list[OSError] = []
 
-    for root, _, names in os.walk(source, onerror=errors.append):
+    if source.is_file():
+        walk = ((source.parent, (), [source.name]),)
+    else:
+        walk = os.walk(source, onerror=errors.append)
+
+    for root, _, names in walk:
         if cancelled and cancelled():
             break
 

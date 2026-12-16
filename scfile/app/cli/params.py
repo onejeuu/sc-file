@@ -3,9 +3,8 @@ from pathlib import Path
 import click
 
 from scfile.app.enums import OutputLayout
-from scfile.app.formats import model_formats
+from scfile.app.formats import CONVERT_FORMATS, model_formats
 from scfile.enums import OnConflict
-from scfile.formats import registry
 
 
 Files = click.Path(
@@ -37,10 +36,10 @@ OutputDir = click.Path(
     resolve_path=True,
 )
 
-MapCacheDir = click.Path(
+MapCacheSource = click.Path(
     path_type=Path,
     dir_okay=True,
-    file_okay=False,
+    file_okay=True,
     exists=True,
     resolve_path=True,
 )
@@ -66,7 +65,7 @@ ModelFormats = click.Choice(
 )
 
 InputFormats = click.Choice(
-    choices=sorted(registry.decoders),
+    choices=sorted(CONVERT_FORMATS),
     case_sensitive=False,
 )
 

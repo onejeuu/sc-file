@@ -6,9 +6,8 @@ from scfile import __version__ as SEMVER
 from scfile.app import updates
 from scfile.app.cli import console
 from scfile.app.enums import UpdateStatus
+from scfile.app.formats import FORMAT_SPECS
 from scfile.app.version import Version
-from scfile.enums import FileFormat
-from scfile.formats import registry
 
 
 def version_callback(
@@ -25,8 +24,7 @@ def version_callback(
     console.version(
         str(version),
         version.emoji if version else "",
-        (format.suffix for format in registry.decoders),
-        registry.aliases[FileFormat.NBT],
+        FORMAT_SPECS.values(),
     )
 
     ctx.exit()

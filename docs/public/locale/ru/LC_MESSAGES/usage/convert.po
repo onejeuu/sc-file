@@ -47,14 +47,11 @@ msgstr "🧱 Текстура"
 msgid "🖼️ Image"
 msgstr "🖼️ Изображение"
 
-msgid "🗃️ Archive"
-msgstr "🗃️ Архив"
+msgid "🗃️ TextureArray"
+msgstr "🗃️ Массив текстур"
 
-msgid "⛰️ Region"
-msgstr "⛰️ Регион"
-
-msgid "📄 Document"
-msgstr "📄 Документ"
+msgid "📄 NBT"
+msgstr "📄 NBT"
 
 msgid ""
 "Read more about formats and their support in :doc:`Formats <../formats>`."

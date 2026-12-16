@@ -20,8 +20,9 @@ from scfile.app import files
 from scfile.app.consts import DEFAULT_OUTPUT
 from scfile.app.enums import OutputLayout
 from scfile.app.events import TaskItem, TaskItemFailure, TaskStarted, TaskSummary
-from scfile.app.formats import FORMAT_GROUPS, model_formats
+from scfile.app.formats import model_formats
 from scfile.app.gui import strings
+from scfile.app.gui.formats import FORMAT_GROUPS
 from scfile.app.gui.settings import Settings
 from scfile.app.gui.styles import Styles
 from scfile.app.gui.tasks import TaskManager

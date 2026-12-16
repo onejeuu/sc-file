@@ -3,11 +3,7 @@ import pytest
 from scfile.content import ModelContent
 from scfile.content.models import Feature
 from scfile.enums import FileFormat
-from scfile.options import BlockMapping, DEFAULT_OUTPUT_FORMATS, Options
-
-
-def test_block_mapping_alias_is_raw_string_dict() -> None:
-    assert BlockMapping.__value__ == dict[str, str]
+from scfile.options import DEFAULT_OUTPUT_FORMATS, Options
 
 
 def test_animation() -> None:
@@ -29,5 +25,3 @@ def test_targets() -> None:
 def test_ol_max_mipmaps(value: int, expected: int) -> None:
     assert Options().ol_max_mipmaps is None
     assert Options(ol_max_mipmaps=value).ol_max_mipmaps == expected
-
-

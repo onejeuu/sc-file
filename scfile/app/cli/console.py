@@ -7,6 +7,9 @@ from rich.table import Table
 from rich.text import Text
 
 from scfile.app.consts import ACCENT_COLOR, APPLICATION
+from scfile.app.formats import FormatSpec
+from scfile.enums import FileFormat
+from scfile.types import FormatLike
 
 
 CONSOLE = Console()
@@ -57,11 +60,24 @@ def aborted(text: str) -> None:
     _message("ABORTED", text, "yellow")
 
 
+def _format_value(value: FormatLike) -> str:
+    return value.suffix if isinstance(value, FileFormat) else value
+
+
+def _format_sources(spec: FormatSpec) -> str:
+    groups = tuple(" + ".join(_format_value(value) for value in group) for group in spec.sources)
+    separator = "\n" if any(len(group) > 1 for group in spec.sources) else ", "
+    return separator.join(groups)
+
+
+def _format_outputs(spec: FormatSpec) -> str:
+    return " / ".join(_format_value(value) for value in spec.outputs)
+
+
 def version(
     value: str,
     emoji: str,
-    formats: Iterable[str],
-    nbt: Iterable[str],
+    specs: Iterable[FormatSpec],
 ) -> None:
     title = Text(APPLICATION, style=ACCENT_COLOR)
     title.append(f" {value}")
@@ -71,8 +87,11 @@ def version(
     support = Table.grid(padding=(0, 2))
     support.add_column(style="bold")
     support.add_column(style="cyan")
-    support.add_row("Formats", "  ".join(sorted(formats)))
-    support.add_row("NBT", "  ".join(sorted({"sd*" if name.startswith("sd") else name for name in nbt})))
+    support.add_column(style="dim", width=1)
+    support.add_column(style="cyan")
+    support.add_row("Type", "Game formats", "→", "Standard formats")
+    for spec in specs:
+        support.add_row(spec.label, _format_sources(spec), "→", _format_outputs(spec))
 
     CONSOLE.print(title)
     CONSOLE.print()

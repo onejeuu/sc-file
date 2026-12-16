@@ -8,6 +8,7 @@ from scfile.app.cli.console import warn
 from scfile.app.consts import MAX_WORKERS
 from scfile.app.enums import CliCommand, OutputLayout
 from scfile.app.feedback import TaskFeedback
+from scfile.app.formats import CONVERT_FORMATS
 from scfile.app.tasks import execute
 from scfile.app.tasks.convert import ConvertTask
 from scfile.content import ModelContent
@@ -115,7 +116,7 @@ def convert(
 
     task = ConvertTask(
         sources=tuple(paths),
-        filters=tuple(registry.filters(*formats)),
+        filters=tuple(registry.filters(*(formats or CONVERT_FORMATS))),
         options=options,
         output=output,
         layout=layout,

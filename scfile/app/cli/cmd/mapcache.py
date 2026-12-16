@@ -20,7 +20,7 @@ from scfile.options import MdatVersion, Options
 @click.command(name=CliCommand.MAPCACHE)
 @click.argument(
     "SOURCE",
-    type=params.MapCacheDir,
+    type=params.MapCacheSource,
     nargs=1,
     required=True,
 )
@@ -93,6 +93,7 @@ def mapcache(
 
     try:
         mca_mappings = load_block_mappings(blocks)
+
     except BlockMappingError as error:
         raise click.BadParameter(str(error), param_hint="--blocks") from error
 

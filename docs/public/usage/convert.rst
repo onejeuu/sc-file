@@ -29,15 +29,11 @@ No additional files or other metadata are required to convert it.
   * - 🖼️ Image
     - ``.mic``
     - ``.png``
-  * - 🗃️ Archive
+  * - 🗃️ TextureArray
     - ``.texarr``
     - ``.zip``
-  * - ⛰️ Region
-    - ``.mdat``
-    - ``.mca``
-  * - 📄 Document
-    - | ``itemnames.dat``, ``common``, ``prefs``,
-      | ``sd*``
+  * - 📄 NBT
+    - | ``itemnames.dat``, ``common``, ``prefs``, ``sd*``
     - ``.json``
 
 Read more about formats and their support in :doc:`Formats <../formats>`.

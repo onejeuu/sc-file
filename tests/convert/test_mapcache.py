@@ -34,6 +34,16 @@ def test_scan(tmp_path: Path) -> None:
     assert not result.errors
 
 
+def test_scan_file(tmp_path: Path) -> None:
+    source = tmp_path / "reg.0.0.mdat"
+    source.write_bytes(b"data")
+
+    result = scan(source)
+
+    assert result.paths == [source]
+    assert not result.errors
+
+
 def test_scan_cancel(tmp_path: Path) -> None:
     (tmp_path / "r.0.0.mdat").write_bytes(b"data")
 

@@ -289,22 +289,22 @@ mapcache
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 | Merges ``.mdat`` region caches into ``.mca`` region files.
-| Run with explicit command or use a path containing ``map_cache`` to auto-detect.
+| Run with explicit command or use a path containing ``.mdat`` or ``map_cache`` to auto-detect.
 | :doc:`Usage guide → <mapcache>`
 
 ``SOURCE``
-  Directory containing ``.mdat`` files.
+  File ``.mdat`` or directory containing ``.mdat`` files.
 
   .. code-block:: bash
     :caption: Example
 
     scfile "C:/map_cache/7.0"
+    scfile "C:/map_cache/7.0/reg.0.0.mdat"
     scfile mapcache "C:/map_cache/7.0"
 
 
 ``-O, --output``
-  Output directory for ``.mca`` files.
-  If not specified, creates a folder alongside ``SOURCE`` with ``_mca`` suffix.
+  Output path. Defaults to ``*_mca`` for directories or ``.mca`` alongside for files.
 
   .. code-block:: bash
     :caption: Example
