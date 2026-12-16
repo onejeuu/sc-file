@@ -43,6 +43,16 @@ def test_convert_writes_requested_output(tmp_path: Path) -> None:
     assert any(path.is_file() for path in output.rglob("*"))
 
 
+
+def test_convert_single_file_writes_requested_output_file(tmp_path: Path) -> None:
+    output = tmp_path / "document.json"
+
+    result = CliRunner().invoke(scfile, ["convert", str(DOCUMENT_SOURCE), "-O", str(output), "-W", "1"])
+
+    assert result.exit_code == 0, result.output
+    assert output.is_file()
+
+
 def test_animate_writes_requested_output(tmp_path: Path) -> None:
     output = tmp_path / "animation.glb"
 

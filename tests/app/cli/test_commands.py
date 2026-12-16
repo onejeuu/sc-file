@@ -14,6 +14,7 @@ from scfile.app.cli.cmd import convert as convert_module
 from scfile.app.cli.cmd import mapcache as mapcache_module
 from scfile.app.cli.cmd import maptiles as maptiles_module
 from scfile.app.enums import OutputLayout, TaskKind
+from scfile.app.tasks.convert import OutputDirectory, OutputTarget
 from scfile.content import ModelContent
 from scfile.convert.regions import Region
 from scfile.enums import FileFormat, OnConflict
@@ -55,7 +56,7 @@ def test_convert_options(
     assert result.exit_code == 0
     task = tasks[0]
     assert task.sources == (source,)
-    assert task.output == output
+    assert task.output == OutputDirectory(output)
     assert task.layout is OutputLayout.ROOTED
     assert task.workers == 3
     assert task.filters == (FileFormat.MIC.suffix,)
@@ -63,6 +64,22 @@ def test_convert_options(
     assert task.options.skeleton
     assert task.options.animation
     assert task.options.on_conflict is OnConflict.RENAME
+
+
+
+def test_convert_single_file_uses_output_target(
+    tmp_path: Path,
+    command_runner: Callable[[Any, TaskKind, bool], list[Any]],
+) -> None:
+    source = tmp_path / "source.mic"
+    source.touch()
+    output = tmp_path / "result.png"
+    tasks = command_runner(convert_module, TaskKind.CONVERT, False)
+
+    result = CliRunner().invoke(scfile, ["convert", str(source), "-O", str(output)])
+
+    assert result.exit_code == 0
+    assert tasks[0].output == OutputTarget(output)
 
 
 def test_convert_default_formats(

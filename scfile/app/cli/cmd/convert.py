@@ -10,7 +10,7 @@ from scfile.app.enums import CliCommand, OutputLayout
 from scfile.app.feedback import TaskFeedback
 from scfile.app.formats import CONVERT_FORMATS
 from scfile.app.tasks import execute
-from scfile.app.tasks.convert import ConvertTask
+from scfile.app.tasks.convert import ConvertTask, OutputDirectory, OutputTarget
 from scfile.content import ModelContent
 from scfile.core import ModelEncoder
 from scfile.enums import FileFormat, OnConflict
@@ -28,8 +28,8 @@ from scfile.options import Options
 @click.option(
     "-O",
     "--output",
-    help="Output results directory.",
-    type=params.OutputDir,
+    help="Output file or directory.",
+    type=params.OutputPath,
 )
 @click.option(
     "-F",
@@ -114,11 +114,13 @@ def convert(
             features = ", ".join(unsupported)
             warn(f"Requested model feature is not supported by {model_format.upper()}: {features}.")
 
+    singlefile = len(paths) == 1 and paths[0].is_file()
+
     task = ConvertTask(
         sources=tuple(paths),
         filters=tuple(registry.filters(*(formats or CONVERT_FORMATS))),
         options=options,
-        output=output,
+        output=OutputTarget(output) if singlefile else OutputDirectory(output),
         layout=layout,
         workers=workers,
         filtered=bool(formats),

@@ -27,7 +27,16 @@ def test_destination(tmp_path: Path) -> None:
     file = directory / "renamed.png"
 
     assert paths.destination(source, directory, ".png") == directory / "source.png"
+    assert not directory.exists()
+
     assert paths.destination(source, file, ".png") == file
+
+    missing_file = tmp_path / "missing.png"
+    assert paths.destination(source, missing_file, ".png") == missing_file
+
+    suffixed_directory = tmp_path / "output.png"
+    suffixed_directory.mkdir()
+    assert paths.destination(source, suffixed_directory, ".png") == (suffixed_directory / "source.png")
 
 
 def test_output(tmp_path: Path) -> None:
@@ -46,6 +55,40 @@ def test_unique(tmp_path: Path) -> None:
     (tmp_path / "output (1).png").write_bytes(b"")
 
     assert paths.unique(path) == tmp_path / "output (2).png"
+
+
+def test_stage_creates_parent_on_publish(tmp_path: Path) -> None:
+    output = tmp_path / "nested" / "deeper" / "output.png"
+
+    with paths.stage(output) as temporary:
+        assert temporary.parent == tmp_path
+        assert not output.parent.exists()
+        temporary.write_bytes(b"complete")
+
+    assert output.read_bytes() == b"complete"
+
+
+def test_stage_failure_does_not_create_parent(tmp_path: Path) -> None:
+    output = tmp_path / "nested" / "deeper" / "output.png"
+
+    with pytest.raises(ValueError), paths.stage(output) as temporary:
+        temporary.write_bytes(b"unfinished")
+        raise ValueError
+
+    assert not output.parent.exists()
+    assert not (tmp_path / "nested").exists()
+    assert not tuple(tmp_path.glob(".output.png.*.tmp"))
+
+
+def test_stage_failure_preserves_existing_output(tmp_path: Path) -> None:
+    output = tmp_path / "output.png"
+    output.write_bytes(b"original")
+
+    with pytest.raises(ValueError), paths.stage(output) as temporary:
+        temporary.write_bytes(b"unfinished")
+        raise ValueError
+
+    assert output.read_bytes() == b"original"
 
 
 def test_stage_collision_and_cleanup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

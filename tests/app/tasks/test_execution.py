@@ -7,7 +7,7 @@ from scfile.app import files
 from scfile.app.enums import OutputLayout, TaskKind, TaskOutcome
 from scfile.app.events import TaskError, TaskEvent, TaskItem, TaskItemFailure, TaskStarted, TaskSummary
 from scfile.app.tasks import Task, TaskContext, execute
-from scfile.app.tasks.convert import ConvertTask, _hashed
+from scfile.app.tasks.convert import ConvertTask, OutputDirectory, _hashed
 from scfile.enums import OnConflict
 from scfile.formats import registry
 from scfile.options import Options
@@ -88,7 +88,7 @@ def test_unknown_event() -> None:
 def test_convert(tmp_path: Path) -> None:
     source = ASSETS / "formats/document/source/document.nbt"
     events: list[TaskEvent] = []
-    task = ConvertTask((source,), ALL_FORMATS, Options(), output=tmp_path, workers=1)
+    task = ConvertTask((source,), ALL_FORMATS, Options(), output=OutputDirectory(tmp_path), workers=1)
 
     summary = execute(task, events.append)
 
@@ -106,7 +106,7 @@ def test_convert_nonstandalone(tmp_path: Path) -> None:
     options = Options()
     options.output_formats = {}
     events: list[TaskEvent] = []
-    task = ConvertTask(sources, ALL_FORMATS, options, output=tmp_path, workers=2)
+    task = ConvertTask(sources, ALL_FORMATS, options, output=OutputDirectory(tmp_path), workers=2)
 
     summary = execute(task, events.append)
 
@@ -166,7 +166,7 @@ def test_relative_layout(tmp_path: Path) -> None:
     document.write_bytes(source.read_bytes())
 
     task = ConvertTask(
-        (root,), ALL_FORMATS, Options(), output=tmp_path / "output", layout=OutputLayout.RELATIVE, workers=1
+        (root,), ALL_FORMATS, Options(), output=OutputDirectory(tmp_path / "output"), layout=OutputLayout.RELATIVE, workers=1
     )
     execute(task)
 
@@ -182,7 +182,7 @@ def test_rooted_layout(tmp_path: Path) -> None:
     document.write_bytes(source.read_bytes())
 
     task = ConvertTask(
-        (root,), ALL_FORMATS, Options(), output=tmp_path / "output", layout=OutputLayout.ROOTED, workers=1
+        (root,), ALL_FORMATS, Options(), output=OutputDirectory(tmp_path / "output"), layout=OutputLayout.ROOTED, workers=1
     )
     execute(task)
 
@@ -199,7 +199,7 @@ def test_dump_replace(tmp_path: Path) -> None:
     (right / source.name).write_bytes(source.read_bytes())
     output = tmp_path / "output"
 
-    task = ConvertTask((left, right), ALL_FORMATS, Options(), output=output, layout=OutputLayout.DUMP, workers=2)
+    task = ConvertTask((left, right), ALL_FORMATS, Options(), output=OutputDirectory(output), layout=OutputLayout.DUMP, workers=2)
     summary = execute(task)
 
     clean = output / "document.json"
@@ -231,7 +231,7 @@ def test_dump_rename(tmp_path: Path) -> None:
         (left, right),
         ALL_FORMATS,
         Options(on_conflict=OnConflict.RENAME),
-        output=output,
+        output=OutputDirectory(output),
         layout=OutputLayout.DUMP,
         workers=2,
     )
@@ -256,7 +256,7 @@ def test_dump_skip(tmp_path: Path) -> None:
         (left, right),
         ALL_FORMATS,
         Options(on_conflict=OnConflict.SKIP),
-        output=output,
+        output=OutputDirectory(output),
         layout=OutputLayout.DUMP,
         workers=2,
     )
@@ -282,7 +282,7 @@ def test_relative_replace(tmp_path: Path) -> None:
         (left, right),
         ALL_FORMATS,
         Options(),
-        output=output,
+        output=OutputDirectory(output),
         layout=OutputLayout.RELATIVE,
         workers=2,
     )

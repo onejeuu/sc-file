@@ -56,7 +56,7 @@ def destination(
     output: types.OutputLike,
     suffix: str,
 ) -> Path:
-    """Build the output path and create its parent directory."""
+    """Resolve a file or directory output path."""
 
     path = Path(output or source.parent)
 
@@ -65,7 +65,6 @@ def destination(
     else:
         dest = path / f"{source.stem}{suffix}"
 
-    dest.parent.mkdir(exist_ok=True, parents=True)
     return dest
 
 
@@ -89,12 +88,17 @@ def unique(
 def stage(
     output: Path,
 ) -> Generator[Path]:
-    """Isolate unfinished operation output."""
+    """Stage an output and create its destination directory only when publishing."""
+
+    parent = output.parent
+    while not parent.exists():
+        parent = parent.parent
 
     for _ in range(128):
-        tmp = output.parent / f".{output.name}.{os.urandom(6).hex()}.tmp"
+        candidate = parent / f".{output.name}.{os.urandom(6).hex()}.tmp"
         try:
-            tmp.touch(exist_ok=False)
+            candidate.touch(exist_ok=False)
+            tmp = candidate
             break
 
         except FileExistsError:
@@ -105,6 +109,7 @@ def stage(
 
     try:
         yield tmp
+        output.parent.mkdir(exist_ok=True, parents=True)
         if output.exists():
             output.chmod(output.stat().st_mode | stat.S_IWRITE)
         tmp.replace(output)
@@ -112,6 +117,7 @@ def stage(
     except BaseException as error:
         try:
             tmp.unlink(missing_ok=True)
+
         except OSError as tmperror:
             error.add_note(f"Could not remove temporary output '{tmp}': {tmperror}")
         raise

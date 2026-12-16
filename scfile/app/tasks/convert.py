@@ -1,7 +1,7 @@
 import os
 import traceback
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from hashlib import blake2s
 from pathlib import Path
 from typing import ClassVar
@@ -22,6 +22,16 @@ from .parallel import parallel
 
 type _ConvertItem = tuple[files.FileEntry, Path | None]
 type _OutputOwner = tuple[Path, str]
+
+
+@dataclass(frozen=True, slots=True)
+class OutputDirectory:
+    path: Path | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class OutputTarget:
+    path: Path | None = None
 
 
 def _normalize(path: types.PathLike) -> str:
@@ -52,7 +62,7 @@ def _directory(
 
 def _outputs(
     entries: Iterable[files.FileEntry | TaskError],
-    output: Path | None,
+    output: OutputDirectory | OutputTarget,
     layout: OutputLayout,
     options: Options,
     collisions: dict[str, _OutputOwner],
@@ -87,8 +97,16 @@ def _outputs(
                 source = source.with_stem(f"{conversion.encoder.prefix}{region.x}.{region.z}")
 
         suffix = target.suffix
-        directory = _directory(item, output, layout)
-        candidate = convert.paths.destination(source, directory, suffix)
+
+        match output:
+            case OutputTarget(path):
+                candidate = convert.paths.destination(source, path, suffix)
+
+            case OutputDirectory(path):
+                directory = _directory(item, path, layout)
+                outputdir = Path(directory) if directory else source.parent
+                candidate = outputdir / f"{source.stem}{suffix}"
+
         key = _normalize(candidate)
 
         if options.on_conflict is not OnConflict.REPLACE:
@@ -133,7 +151,7 @@ class ConvertTask(Task):
     sources: tuple[types.SourceLike, ...]
     filters: tuple[str, ...]
     options: Options
-    output: Path | None = None
+    output: OutputDirectory | OutputTarget = field(default_factory=OutputDirectory)
     layout: OutputLayout = OutputLayout.ROOTED
     total: int | None = None
     workers: int | None = None
@@ -167,13 +185,13 @@ class ConvertTask(Task):
         self,
         context: TaskContext,
     ) -> Iterator[TaskEvent]:
-        output = self.output.resolve() if self.output else None
+        output_path = self.output.path.resolve() if self.output.path else None
         total = self.total if self.total is not None else files.count(self.sources, self.filters)
-        yield TaskStarted(self.kind, total, output, self.filtered)
+        yield TaskStarted(self.kind, total, output_path, self.filtered)
 
         collisions: dict[str, _OutputOwner] = {}
         entries = files.scan(self.sources, filters=self.filters)
-        outputs = _outputs(entries, output, self.layout, self.options, collisions)
+        outputs = _outputs(entries, self.output, self.layout, self.options, collisions)
         published: set[str] = set()
 
         for event in parallel(outputs, self._convert, context, self.workers):

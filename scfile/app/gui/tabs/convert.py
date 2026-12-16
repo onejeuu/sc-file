@@ -36,7 +36,7 @@ from scfile.app.gui.widgets.sources import SourcesWidget
 from scfile.app.gui.widgets.toggle import ToggleButton
 from scfile.app.gui.widgets.warnings import WarningsWidget
 from scfile.app.gui.workers.counter import FileCounter
-from scfile.app.tasks.convert import ConvertTask
+from scfile.app.tasks.convert import ConvertTask, OutputDirectory
 from scfile.content import ModelContent
 from scfile.content.models import Feature
 from scfile.core import ModelEncoder
@@ -605,7 +605,7 @@ class ConvertTab(QWidget):
             sources=self.sources.values,
             filters=self.form.filters,
             options=self.form.options,
-            output=self.form.output,
+            output=OutputDirectory(self.form.output),
             layout=self.form.output_layout,
             total=None if self.counter.busy else self.counter.count,
             filtered=self.form.filtered,
