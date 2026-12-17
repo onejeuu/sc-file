@@ -3,6 +3,9 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import ClassVar
 
+import pytest
+pytest.importorskip("PySide6", reason="GUI tests require the 'gui' extra")
+
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import QApplication
 

@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import cast
 
 import click
@@ -8,7 +9,7 @@ from scfile.app.console import warn
 from scfile.app.consts import MAX_WORKERS
 from scfile.app.enums import CliCommand
 from scfile.app.feedback import TaskFeedback
-from scfile.app.mapcache import load_block_mappings, supported_version_from_path, version_from_path
+from scfile.app.mapcache import load_block_mappings, options_for_path, version_from_path
 from scfile.app.tasks import execute
 from scfile.app.tasks.mapcache import MapCacheTask
 from scfile.exceptions import BlockMappingError
@@ -19,15 +20,15 @@ from scfile.options import MdatVersion, Options
 
 @click.command(name=CliCommand.MAPCACHE)
 @click.argument(
-    "SOURCE",
+    "SOURCES",
     type=params.MapCacheSource,
-    nargs=1,
+    nargs=-1,
     required=True,
 )
 @click.option(
     "-O",
     "--output",
-    help="Output results directory.",
+    help="Output results directory (required for multiple sources).",
     type=params.OutputDir,
 )
 @click.option(
@@ -74,7 +75,7 @@ from scfile.options import MdatVersion, Options
     help="Show the result of every processed region.",
 )
 def mapcache(
-    source: types.SourcePath,
+    sources: tuple[Path, ...],
     output: types.OutputPath,
     workers: int | None,
     biomes: bool,
@@ -86,11 +87,6 @@ def mapcache(
 ) -> None:
     """Merge map cache regions."""
 
-    detected = version_from_path(source)
-    if detected is not None and supported_version_from_path(source) is None:
-        selected = f"v{version}" if version is not None else "the latest supported version"
-        warn(f"Unsupported MDAT version in path: {detected}. Using {selected}.")
-
     try:
         mca_mappings = load_block_mappings(blocks)
 
@@ -101,11 +97,29 @@ def mapcache(
         mdat_biomes=biomes,
         mdat_materials=mdat_materials,
         mca_backup=backup,
-        mdat_version=cast(MdatVersion, int(version)) if version is not None else supported_version_from_path(source),
+        mdat_version=cast(MdatVersion, int(version)) if version is not None else None,
         mca_mappings=mca_mappings,
     )
+
+    if len(sources) == 1:
+        source = sources[0]
+        if output is None:
+            output = source.parent if source.is_file() else source.with_name(f"{source.name}_mca")
+
+        options = options_for_path(options, source)
+        detected = version_from_path(source)
+
+        if detected is not None and detected not in SUPPORTED_VERSIONS:
+            selected = (
+                f"v{version}" if version is not None else f"the latest supported version (v{max(SUPPORTED_VERSIONS)})"
+            )
+            warn(f"Unsupported MDAT version in path: {detected}. Using {selected}.")
+
+    elif output is None:
+        raise click.UsageError("--output is required when using multiple sources.")
+
     feedback = TaskFeedback(verbose)
-    summary = execute(MapCacheTask(source, output, options, workers), feedback)
+    summary = execute(MapCacheTask(sources, output, options, workers), feedback)
     feedback.finish(summary)
 
     if summary.work.failed:

@@ -279,15 +279,15 @@ msgstr ""
 msgid ":doc:`Usage guide → <mapcache>`"
 msgstr ":doc:`Руководство по использованию → <mapcache>`"
 
-msgid "File ``.mdat`` or directory containing ``.mdat`` files."
-msgstr "Файл ``.mdat`` или папка, содержащая файлы ``.mdat``."
+msgid "One or more ``.mdat`` files or directories containing ``.mdat`` files. All sources are merged by region."
+msgstr "Один или несколько файлов ``.mdat`` или каталогов с файлами ``.mdat``. Все источники объединяются по регионам."
 
 msgid ""
-"Output path. "
-"Defaults to ``*_mca`` for directories or ``.mca`` alongside for files."
-msgstr ""
-"Выходной путь. "
-"По умолчанию для каталогов используется ``*_mca``, для файлов ``.mca`` создаются рядом."
+"Output directory. Required for multiple sources."
+msgstr "Каталог для результатов. Для нескольких источников обязателен."
+
+msgid "Default: ``<directory>_mca`` for single directory, alongside ``.mca`` for single file."
+msgstr "По умолчанию: ``<каталог>_mca`` для одного каталога, рядом с ``.mca`` для одного файла."
 
 msgid "Export biome data. Enabled by default. Use ``--no-biomes`` to omit it."
 msgstr ""

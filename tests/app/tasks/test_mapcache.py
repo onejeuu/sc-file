@@ -3,6 +3,7 @@ from shutil import copyfile
 from threading import Event
 
 from scfile import exceptions
+from scfile.app import files
 from scfile.app.events import TaskError, TaskEvent, TaskItem, TaskItemFailure, TaskStarted
 from scfile.app.tasks import TaskContext, execute
 from scfile.app.tasks.mapcache import MapCacheTask, _merge_batch, _merge_region
@@ -15,7 +16,7 @@ from tests.fixtures import ASSETS
 def test_missing(tmp_path: Path) -> None:
     events = []
 
-    summary = execute(MapCacheTask(tmp_path / "missing", None, Options()), events.append)
+    summary = execute(MapCacheTask((tmp_path / "missing",), tmp_path / "out", Options()), events.append)
 
     error = events[1]
     assert isinstance(error, TaskError)
@@ -27,41 +28,17 @@ def test_missing(tmp_path: Path) -> None:
 def test_empty(tmp_path: Path) -> None:
     events = []
 
-    execute(MapCacheTask(tmp_path, None, Options()), events.append)
+    execute(MapCacheTask((tmp_path,), tmp_path / "out", Options()), events.append)
 
     assert isinstance(events[1], TaskError)
     assert isinstance(events[1].error, exceptions.RegionError)
-
-
-def test_default_output_for_file(tmp_path: Path) -> None:
-    source = tmp_path / "reg.0.0.mdat"
-    copyfile(ASSETS / "formats/region/source/r.0.0.mdat", source)
-    events = []
-
-    execute(MapCacheTask(source, None, Options(mdat_version=5), workers=1), events.append)
-
-    item = next(event for event in events if isinstance(event, TaskItem))
-    assert item.output == tmp_path / "r.0.0.mca"
-    assert (tmp_path / "r.0.0.mca").is_file()
-    assert not (tmp_path / "mca").exists()
-
-
-def test_default_output_for_directory(tmp_path: Path, monkeypatch) -> None:
-    source = tmp_path / "map_cache"
-    source.mkdir()
-    monkeypatch.setattr(mapcache, "scan", lambda *args: mapcache.ScanResult([], []))
-
-    events = list(MapCacheTask(source, None, Options()).run(TaskContext()))
-
-    assert isinstance(events[0], TaskStarted)
-    assert events[0].output == tmp_path / "map_cache_mca"
 
 
 def test_invalid(tmp_path: Path) -> None:
     (tmp_path / "invalid.mdat").write_bytes(b"data")
     events = []
 
-    execute(MapCacheTask(tmp_path, None, Options()), events.append)
+    execute(MapCacheTask((tmp_path,), tmp_path / "out", Options()), events.append)
 
     assert isinstance(events[1], TaskError)
     assert isinstance(events[1].error, exceptions.RegionError)
@@ -76,7 +53,7 @@ def test_merge_error(tmp_path: Path, monkeypatch) -> None:
     )
     events = []
 
-    summary = execute(MapCacheTask(tmp_path, None, Options()), events.append)
+    summary = execute(MapCacheTask((tmp_path,), tmp_path / "out", Options()), events.append)
 
     assert isinstance(events[1], TaskItemFailure)
     assert isinstance(events[1].error, OSError)
@@ -95,22 +72,22 @@ def test_merge_errors(tmp_path: Path, monkeypatch) -> None:
         "scfile.app.tasks.mapcache.mapcache.merge",
         lambda *args, **kwargs: (_ for _ in ()).throw(exceptions.MergeInterrupted()),
     )
-    assert merge_region() is None
+    assert merge_region() == ()
 
     expected = exceptions.RegionError("broken", location="source")
     monkeypatch.setattr(
         "scfile.app.tasks.mapcache.mapcache.merge",
         lambda *args, **kwargs: (_ for _ in ()).throw(expected),
     )
-    failure = merge_region()
+    (failure,) = merge_region()
     assert isinstance(failure, TaskItemFailure)
-    assert failure.source == "source"
+    assert failure.source == "(0, 0)"
 
     monkeypatch.setattr(
         "scfile.app.tasks.mapcache.mapcache.merge",
         lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError()),
     )
-    failure = merge_region()
+    (failure,) = merge_region()
     assert isinstance(failure, TaskItemFailure)
     assert failure.traceback is not None
 
@@ -119,9 +96,9 @@ def test_merge_result(tmp_path: Path, monkeypatch) -> None:
     output = tmp_path / "output"
     region = (mapcache.Region(-8, 6), [tmp_path / "r.-8.6.mdat"])
     filename = "r.-8.6.mca"
-    monkeypatch.setattr(mapcache, "merge", lambda *args: (filename, 1024))
+    monkeypatch.setattr(mapcache, "merge", lambda *args, **kwargs: mapcache.MergeResult(filename, 1024, ()))
 
-    result = _merge_region(region, output, Options(), lambda: False, Resources())
+    (result,) = _merge_region(region, output, Options(), lambda: False, Resources())
 
     assert isinstance(result, TaskItem)
     assert result.source is None
@@ -133,10 +110,10 @@ def test_merge_batch_stops_after_cancellation(tmp_path: Path, monkeypatch) -> No
     regions = tuple((mapcache.Region(index, 0), [tmp_path / f"r.{index}.0.mdat"]) for index in range(3))
     processed: list[mapcache.Region] = []
 
-    def merge(key: mapcache.Region, *args: object) -> tuple[str, int]:
+    def merge(key: mapcache.Region, *args: object, **kwargs: object) -> mapcache.MergeResult:
         processed.append(key)
         cancelled.set()
-        return f"r.{key.x}.{key.z}.mca", 1
+        return mapcache.MergeResult(f"r.{key.x}.{key.z}.mca", 1, ())
 
     monkeypatch.setattr(mapcache, "merge", merge)
 
@@ -148,9 +125,9 @@ def test_merge_batch_stops_after_cancellation(tmp_path: Path, monkeypatch) -> No
 
 def test_scan_error(tmp_path: Path, monkeypatch) -> None:
     error = OSError(13, "denied", str(tmp_path))
-    monkeypatch.setattr(mapcache, "scan", lambda *args: mapcache.ScanResult([], [error]))
+    monkeypatch.setattr(files, "scan", lambda *args, **kwargs: iter([TaskError(error, source=str(tmp_path))]))
 
-    events = list(MapCacheTask(tmp_path, None, Options()).run(TaskContext()))
+    events = list(MapCacheTask((tmp_path,), tmp_path / "out", Options()).run(TaskContext()))
 
     assert isinstance(events[1], TaskError)
     assert events[1].source == str(tmp_path)
@@ -159,13 +136,13 @@ def test_scan_error(tmp_path: Path, monkeypatch) -> None:
 def test_cancel_during_scan(tmp_path: Path, monkeypatch) -> None:
     context = TaskContext()
 
-    def scan(*args):
+    def scan(*args, **kwargs):
         context.stop()
-        return mapcache.ScanResult([], [])
+        return iter(())
 
-    monkeypatch.setattr(mapcache, "scan", scan)
+    monkeypatch.setattr(files, "scan", scan)
 
-    events = list(MapCacheTask(tmp_path, None, Options()).run(context))
+    events = list(MapCacheTask((tmp_path,), tmp_path / "out", Options()).run(context))
 
     assert len(events) == 1
     assert isinstance(events[0], TaskStarted)
@@ -179,7 +156,7 @@ def test_parallel_merge(tmp_path: Path) -> None:
 
     events = []
     summary = execute(
-        MapCacheTask(tmp_path, output, Options(mdat_version=5), workers=2),
+        MapCacheTask((tmp_path,), output, Options(mdat_version=5), workers=2),
         events.append,
     )
 
@@ -188,6 +165,31 @@ def test_parallel_merge(tmp_path: Path) -> None:
     assert {item.output for item in items} == {output / "r.0.0.mca", output / "r.1.0.mca"}
     assert all(item.output is not None and item.output.is_file() for item in items)
     assert summary.files.written == 2
+
+
+def test_mixed_sources_keep_valid_fragments(tmp_path: Path) -> None:
+    fixture = ASSETS / "formats/region/source/r.0.0.mdat"
+    directory = tmp_path / "cache"
+    directory.mkdir()
+    valid = tmp_path / "reg.0.0.mdat"
+    invalid = directory / valid.name
+    invalid.write_bytes(b"invalid")
+    copyfile(fixture, valid)
+    copyfile(fixture, directory / "reg.1.0.mdat")
+    ignored = tmp_path / "reg.2.0.txt"
+    copyfile(fixture, ignored)
+    output = tmp_path / "output"
+    events = []
+
+    summary = execute(
+        MapCacheTask((directory, valid, ignored), output, Options(mdat_version=5), workers=2),
+        events.append,
+    )
+
+    assert {path.name for path in output.glob("*.mca")} == {"r.0.0.mca", "r.1.0.mca"}
+    assert summary.files.written == 2
+    assert summary.work.failed == 1
+    assert [event.source for event in events if isinstance(event, TaskError)] == [str(invalid)]
 
 
 def test_parallel_merge_cancel_accounts_written_regions(tmp_path: Path) -> None:
@@ -205,7 +207,7 @@ def test_parallel_merge_cancel_accounts_written_regions(tmp_path: Path) -> None:
             context.stop()
 
     summary = execute(
-        MapCacheTask(tmp_path, output, Options(mdat_version=5), workers=2),
+        MapCacheTask((tmp_path,), output, Options(mdat_version=5), workers=2),
         report,
         context,
     )
@@ -225,9 +227,9 @@ def test_parallel_merge_errors(tmp_path: Path) -> None:
         (tmp_path / f"reg.{region}.0.mdat").write_bytes(b"invalid")
 
     events = []
-    summary = execute(MapCacheTask(tmp_path, None, Options(), workers=2), events.append)
+    summary = execute(MapCacheTask((tmp_path,), tmp_path / "out", Options(), workers=2), events.append)
 
-    failures = [event for event in events if isinstance(event, TaskItemFailure)]
+    failures = [event for event in events if isinstance(event, TaskError)]
     assert len(failures) == 2
     assert all(isinstance(failure.error, exceptions.ScFileException) for failure in failures)
     assert summary.work.failed == 2

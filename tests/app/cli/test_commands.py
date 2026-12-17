@@ -66,7 +66,6 @@ def test_convert_options(
     assert task.options.on_conflict is OnConflict.RENAME
 
 
-
 def test_convert_single_file_uses_output_target(
     tmp_path: Path,
     command_runner: Callable[[Any, TaskKind, bool], list[Any]],
@@ -213,6 +212,8 @@ def test_mapcache(
 ) -> None:
     source = tmp_path / "cache"
     source.mkdir()
+    fragment = tmp_path / "reg.0.0.mdat"
+    fragment.touch()
     output = tmp_path / "regions"
     tasks = command_runner(mapcache_module, TaskKind.MAPCACHE, False)
     result = CliRunner().invoke(
@@ -220,6 +221,7 @@ def test_mapcache(
         [
             "mapcache",
             str(source),
+            str(fragment),
             "-O",
             str(output),
             "-W",
@@ -233,7 +235,7 @@ def test_mapcache(
 
     assert result.exit_code == 0
     task = tasks[0]
-    assert task.source == source
+    assert task.sources == (source, fragment)
     assert task.output == output
     assert task.workers == 3
     assert not task.options.mdat_biomes
@@ -241,18 +243,29 @@ def test_mapcache(
     assert not task.options.mca_backup
 
 
-def test_mapcache_file(
-    tmp_path: Path,
-    command_runner: Callable[[Any, TaskKind, bool], list[Any]],
-) -> None:
-    source = tmp_path / "reg.0.0.mdat"
-    source.write_bytes(b"data")
-    tasks = command_runner(mapcache_module, TaskKind.MAPCACHE, False)
+@pytest.mark.parametrize("name", ["reg.0.0.mdat", "cache"])
+def test_mapcache_single_source(tmp_path: Path, name: str) -> None:
+    cache = tmp_path / "map_cache" / "5.0"
+    cache.mkdir(parents=True)
+    source = cache / name
+    fragment = source
+    if name == "cache":
+        source.mkdir()
+        fragment = source / "reg.0.0.mdat"
+    copyfile(ASSETS / "formats/region/source/r.0.0.mdat", fragment)
 
     result = CliRunner().invoke(scfile, ["mapcache", str(source)])
 
-    assert result.exit_code == 0
-    assert tasks[0].source == source
+    assert result.exit_code == 0, result.output
+    output = cache if source.is_file() else cache / f"{name}_mca"
+    assert (output / "r.0.0.mca").is_file()
+
+
+def test_mapcache_requires_output_for_multiple_sources(tmp_path: Path) -> None:
+    result = CliRunner().invoke(scfile, ["mapcache", str(tmp_path), str(tmp_path)])
+
+    assert result.exit_code == 2
+    assert "--output is required" in result.output
 
 
 def test_maptiles_game_region(
@@ -423,5 +436,3 @@ def test_convert_nonstandalone(verbose: bool, tmp_path: Path) -> None:
 
     assert result.exit_code == 0
     assert not list(output.glob("**/*"))
-
-

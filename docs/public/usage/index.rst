@@ -292,8 +292,8 @@ mapcache
 | Run with explicit command or use a path containing ``.mdat`` or ``map_cache`` to auto-detect.
 | :doc:`Usage guide → <mapcache>`
 
-``SOURCE``
-  File ``.mdat`` or directory containing ``.mdat`` files.
+``SOURCES``
+  One or more ``.mdat`` files or directories containing ``.mdat`` files. All sources are merged by region.
 
   .. code-block:: bash
     :caption: Example
@@ -304,7 +304,8 @@ mapcache
 
 
 ``-O, --output``
-  Output path. Defaults to ``*_mca`` for directories or ``.mca`` alongside for files.
+  | Output directory. Required for multiple sources.
+  | Default: ``<directory>_mca`` for single directory, alongside ``.mca`` for single file.
 
   .. code-block:: bash
     :caption: Example

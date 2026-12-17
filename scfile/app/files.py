@@ -1,6 +1,6 @@
 import os
 import sys
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import NamedTuple
 
@@ -38,6 +38,8 @@ def resolve(
 def scan(
     sources: Iterable[types.SourceLike],
     filters: Iterable[str] | None = None,
+    *,
+    cancelled: Callable[[], bool] | None = None,
 ) -> Iterator[FileEntry | TaskError]:
     selected = registry.filters() if filters is None else filters
     allowed = tuple(value.lower() for value in selected)
@@ -48,6 +50,9 @@ def scan(
     names = {value for value in allowed if not value.startswith(".")}
 
     for path in resolve(sources):
+        if cancelled and cancelled():
+            return
+
         root = str(path)
 
         if os.path.isfile(root):
@@ -58,10 +63,16 @@ def scan(
 
         stack = [root]
         while stack:
+            if cancelled and cancelled():
+                return
+
             current = stack.pop()
             try:
                 with os.scandir(current) as entries:
                     for entry in entries:
+                        if cancelled and cancelled():
+                            return
+
                         try:
                             if entry.is_symlink() or entry.is_junction():
                                 continue

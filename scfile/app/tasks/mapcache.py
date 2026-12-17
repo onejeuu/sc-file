@@ -7,11 +7,11 @@ from multiprocessing import get_context
 from pathlib import Path
 from typing import ClassVar
 
-from scfile import exceptions
+from scfile import exceptions, formats
+from scfile.app import files
 from scfile.app.consts import DEFAULT_WORKERS, MAX_WORKERS
 from scfile.app.enums import TaskKind
 from scfile.app.events import TaskError, TaskEvent, TaskItem, TaskItemFailure, TaskStarted
-from scfile.app.mapcache import options_for_path
 from scfile.convert import mapcache
 from scfile.core import Resources
 from scfile.formats.mca import mappings
@@ -22,7 +22,7 @@ from .parallel import parallel
 
 
 type MapCacheRegion = tuple[mapcache.Region, list[Path]]
-type MapCacheResult = TaskItem | TaskItemFailure
+type MapCacheResult = TaskItem | TaskItemFailure | TaskError
 
 
 def _merge_region(
@@ -31,28 +31,24 @@ def _merge_region(
     options: Options,
     cancelled: Callable[[], bool],
     resources: Resources,
-) -> MapCacheResult | None:
+) -> tuple[MapCacheResult, ...]:
     key, paths = region
     source = f"({key.x}, {key.z})"
 
     try:
-        filename, chunks = mapcache.merge(key, paths, output, options, cancelled, resources)
-        return TaskItem(
-            output=output / filename,
-            detail=f"Merged {chunks} chunks",
-        )
+        result = mapcache.merge(key, paths, output, options, cancelled, resources)
 
     except exceptions.MergeInterrupted:
-        return None
-
-    except exceptions.ScFileException as error:
-        return TaskItemFailure(error.location or source, error)
-
-    except OSError as error:
-        return TaskItemFailure(str(error.filename or source), error)
+        return ()
 
     except Exception as error:
-        return TaskItemFailure(source, error, traceback.format_exc())
+        return (TaskItemFailure(source, error, traceback.format_exc()),)
+
+    events: list[MapCacheResult] = [TaskError(failure.error, source=str(failure.path)) for failure in result.errors]
+    if result.filename is not None:
+        events.append(TaskItem(output=output / result.filename, detail=f"Merged {result.chunks} chunks"))
+
+    return tuple(events)
 
 
 def _merge_batch(
@@ -70,9 +66,7 @@ def _merge_batch(
         if cancelled.is_set():
             break
 
-        result = _merge_region(region, output, options, cancelled.is_set, resources)
-        if result is not None:
-            results.append(result)
+        results.extend(_merge_region(region, output, options, cancelled.is_set, resources))
 
     return tuple(results)
 
@@ -81,8 +75,8 @@ def _merge_batch(
 class MapCacheTask(Task):
     kind: ClassVar[TaskKind] = TaskKind.MAPCACHE
 
-    source: Path
-    output: Path | None
+    sources: tuple[Path, ...] | Path
+    output: Path
     options: Options
     workers: int | None = None
 
@@ -90,29 +84,42 @@ class MapCacheTask(Task):
         self,
         context: TaskContext,
     ) -> Iterator[TaskEvent]:
-        default_output = (
-            self.source.parent if self.source.is_file() else self.source.with_name(f"{self.source.name}_mca")
-        )
-        output = (self.output or default_output).resolve()
-        options = options_for_path(self.options, self.source)
+        sources = (self.sources,) if isinstance(self.sources, Path) else self.sources
+        output = self.output.resolve()
+        paths: list[Path] = []
+        errors: list[TaskError] = []
+        for item in files.scan(
+            sources,
+            filters=(formats.MdatDecoder.suffix(),),
+            cancelled=context.cancelled.is_set,
+        ):
+            if context.stopped:
+                break
 
-        result = mapcache.scan(self.source, context.cancelled.is_set)
-        mapping = mapcache.group(result.paths)
+            if isinstance(item, TaskError):
+                errors.append(item)
+                continue
+
+            path = Path(item.path)
+            try:
+                if mapcache.is_fragment(path):
+                    paths.append(path)
+
+            except OSError as error:
+                errors.append(TaskError(error, source=item.path))
+
+        mapping = mapcache.group(sorted(paths))
         yield TaskStarted(self.kind, len(mapping), output)
-
-        for error in result.errors:
-            yield TaskError(error, source=error.filename)
+        yield from errors
 
         if context.stopped:
             return
 
-        if not result.paths:
-            if not result.errors:
-                yield TaskError(exceptions.RegionError("No MDAT files found.", location=str(self.source)))
-            return
-
         if not mapping:
-            yield TaskError(exceptions.RegionError("No valid regions found.", location=str(self.source)))
+            if paths or not errors:
+                message = "No valid regions found." if paths else "No MDAT files found."
+                location = str(sources[0]) if len(sources) == 1 else None
+                yield TaskError(exceptions.RegionError(message, location=location))
             return
 
         output.mkdir(parents=True, exist_ok=True)
@@ -122,17 +129,12 @@ class MapCacheTask(Task):
         workers = min(requested_workers, MAX_WORKERS, len(regions))
 
         if workers <= 1:
-            resources = Resources({mappings.RESOURCE_KEY: mappings.build(options.mca_mappings)})
-            operation = partial(
-                _merge_region,
-                output=output,
-                options=options,
-                cancelled=context.cancelled.is_set,
-                resources=resources,
-            )
-            for result in parallel(regions, operation, context, workers=workers):
-                if result is not None:
-                    yield result
+            resources = Resources({mappings.RESOURCE_KEY: mappings.build(self.options.mca_mappings)})
+
+            for region in regions:
+                if context.stopped:
+                    break
+                yield from _merge_region(region, output, self.options, context.cancelled.is_set, resources)
             return
 
         # Reuse mapping resources for two regions while keeping at least one batch per worker.
@@ -142,7 +144,7 @@ class MapCacheTask(Task):
             operation = partial(
                 _merge_batch,
                 output=output,
-                options=options,
+                options=self.options,
                 cancelled=cancelled,
             )
 

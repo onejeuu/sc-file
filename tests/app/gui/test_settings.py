@@ -1,5 +1,8 @@
 from pathlib import Path
 
+import pytest
+pytest.importorskip("PySide6", reason="GUI tests require the 'gui' extra")
+
 from PySide6.QtCore import QSettings
 
 from scfile.app.gui.settings import Settings, Store

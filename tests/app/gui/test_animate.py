@@ -1,6 +1,8 @@
 from pathlib import Path
 
 import pytest
+pytest.importorskip("PySide6", reason="GUI tests require the 'gui' extra")
+
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication

@@ -4,6 +4,7 @@ import os
 import shutil
 from collections import defaultdict
 from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
@@ -30,9 +31,21 @@ class ScanResult(NamedTuple):
     errors: list[OSError]
 
 
-class MergeResult(NamedTuple):
-    filename: str
+@dataclass(frozen=True, slots=True)
+class SourceFailure:
+    path: Path
+    error: Exception
+
+
+@dataclass(frozen=True, slots=True)
+class MergeResult:
+    filename: str | None
     chunks: int
+    errors: tuple[SourceFailure, ...]
+
+
+def is_fragment(path: Path) -> bool:
+    return BACKUP_SUFFIX not in path.suffixes and path.stat().st_size > 0
 
 
 def scan(
@@ -61,11 +74,11 @@ def scan(
                 break
 
             path = Path(root, name)
-            if path.suffix.lower() != suffix or BACKUP_SUFFIX in path.suffixes:
+            if path.suffix.lower() != suffix:
                 continue
 
             try:
-                if path.stat().st_size:
+                if is_fragment(path):
                     files.append(path)
 
             except OSError as error:
@@ -109,7 +122,7 @@ def merge(
         resources (optional): Shared read-only resources of this operation.
 
     Returns:
-        Output filename and the number of merged chunks.
+        Output filename, merged chunk count and source read failures.
     """
 
     resources = resources if resources is not None else Resources()
@@ -117,6 +130,8 @@ def merge(
     encoder = formats.McaEncoder
     region = RegionContent()
     seen: set[int] = set()
+    failures: list[SourceFailure] = []
+    decoded = False
 
     for source in sources:
         if cancelled and cancelled():
@@ -126,8 +141,11 @@ def merge(
             with decoder(source, options, resources) as mdat:
                 data = mdat.decode()
 
-        except exceptions.ScFileException:
-            raise
+        except (exceptions.ScFileException, OSError) as error:
+            failures.append(SourceFailure(source, error))
+            continue
+
+        decoded = True
 
         for chunk in data.chunks:
             if chunk.index not in seen:
@@ -136,6 +154,9 @@ def merge(
 
     if cancelled and cancelled():
         raise exceptions.MergeInterrupted()
+
+    if failures and not decoded:
+        return MergeResult(None, 0, tuple(failures))
 
     region.x, region.z = key
     filename = f"{encoder.prefix}{region.x}.{region.z}{encoder.suffix()}"
@@ -154,4 +175,4 @@ def merge(
                 with paths.stage(backup) as tmp:
                     shutil.copy2(target, tmp)
 
-    return MergeResult(filename, len(region.chunks))
+    return MergeResult(filename, len(region.chunks), tuple(failures))

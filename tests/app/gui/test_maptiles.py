@@ -2,6 +2,9 @@ from pathlib import Path
 from shutil import copyfile
 from time import monotonic, sleep
 
+import pytest
+pytest.importorskip("PySide6", reason="GUI tests require the 'gui' extra")
+
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication

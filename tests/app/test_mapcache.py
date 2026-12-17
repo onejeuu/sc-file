@@ -1,5 +1,4 @@
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -7,7 +6,6 @@ from scfile.app.mapcache import options_for_path, supported_version_from_path, v
 from scfile.app.tasks.base import TaskContext
 from scfile.app.tasks.mapcache import MapCacheTask
 from scfile.convert import mapcache
-from scfile.convert.regions import Region
 from scfile.core import Resources
 from scfile.formats.mca import mappings as mca_mapping
 from scfile.options import Options
@@ -33,12 +31,9 @@ def test_mapcache_task_shares_resources(tmp_path: Path, monkeypatch: pytest.Monk
     source.mkdir()
     first = source / "reg.0.0.mdat"
     second = source / "reg.1.0.mdat"
-    first.touch()
-    second.touch()
+    first.write_bytes(b"sample")
+    second.write_bytes(b"sample")
 
-    regions = {Region(0, 0): [first], Region(1, 0): [second]}
-    monkeypatch.setattr(mapcache, "scan", lambda *args: SimpleNamespace(paths=[first, second], errors=[]))
-    monkeypatch.setattr(mapcache, "group", lambda paths: regions)
     original = mca_mapping.build
     compiled = []
 
@@ -49,12 +44,14 @@ def test_mapcache_task_shares_resources(tmp_path: Path, monkeypatch: pytest.Monk
     monkeypatch.setattr(mca_mapping, "build", track)
     received = []
 
-    def merge(key, sources, output, options, cancelled=None, resources=None):
+    def merge(key, sources, output, options, cancelled=None, resources=None, **kwargs):
         received.append(resources)
-        return (f"r.{key.x}.{key.z}.mca", len(sources))
+        return mapcache.MergeResult(f"r.{key.x}.{key.z}.mca", len(sources), ())
 
     monkeypatch.setattr(mapcache, "merge", merge)
-    task = MapCacheTask(source=source, output=tmp_path / "out", options=Options(mca_mappings={"5": "73"}), workers=1)
+    task = MapCacheTask(
+        sources=(source,), output=tmp_path / "out", options=Options(mca_mappings={"5": "73"}), workers=1
+    )
     list(task.run(TaskContext()))
 
     assert len(compiled) == 1
@@ -77,4 +74,3 @@ def test_scan_finds_mdat_files(tmp_path: Path) -> None:
 
     assert result.paths == [region]
     assert not result.errors
-
