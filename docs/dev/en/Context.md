@@ -3,6 +3,8 @@
 The purpose of scfile is to make STALCRAFT resources stored in proprietary formats available for use and research outside the game.
 This involves extracting, decoding, converting and combining data from multiple sources.
 
+In addition to software, the project provides technical documentation on game formats, game asset structure, and how game assets are accessed and processed. This documentation can be used independently to study STALCRAFT and develop third-party tools.
+
 Access to game data through a public API and common output formats makes it possible to use existing software tools without implementing support for STALCRAFT formats in each of them. The scope of scfile functionality depends on which tasks require knowledge of game resource structure.
 
 The project does not deal with game modification, conversion back to game formats or general-purpose resource editing. Reproducing game data processing mechanisms makes sense only to the extent needed to represent resources outside the game. Conversion between third-party formats unrelated to STALCRAFT resource processing is the domain of specialized tools.
@@ -60,6 +62,8 @@ Development tools in `tools` are intended for resource research, diagnostics, li
 Library and application terminology is described in [Glossary](Glossary.md).
 
 ## Project Development
+
+Development is guided by the project author. Suggestions and external contributions are considered in the context of the project's overall concept and current priorities.
 
 When extending functionality, its value to the project, demand and long-term maintenance cost are considered. Additional ways to solve already supported tasks are evaluated in light of the limitations of existing tools.
 
