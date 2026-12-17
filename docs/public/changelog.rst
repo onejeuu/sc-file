@@ -2,24 +2,45 @@
 📋 Changelog
 ==================================================
 
-.. _unreleased:
+.. _v6.7.0:
 
-Unreleased
+v6.7.0 (2026-12-17)
 ==================================================
 
 ✨ Added
 ----------------------------------------
 
-* GLB export stores the bone ``tail`` in each joint node's ``extras``, so tools
-  can use accurate bone lengths instead of relying on the importer's guess.
-* Blender add-on ``addons/blender/autorig``: builds rigify-style control rigs,
-  IK chains and jiggle physics directly from the imported skeleton.
+* ``addons/blender/autorig``: added the SCFile Autorig Blender add-on with **Generate Full Rig** and **Quick IK** workflows, IK/FK controls and jiggle physics.
+* ``PackDecoder``: parses ``.pack`` model lists into ``DocumentContent``, including the stored hash and model paths.
+* ``scfile.convert.maptiles.assemble()`` and ``render()``: support output scaling from 1% to 100%.
+* ``scfile maptiles --scale``: added an output scale option from 1 to 100, defaulting to 100.
+* **GUI**: added a scale control and output resolution display to ``MapTilesTab``.
+* **Docs**: added development documentation for project context, game assets and formats, the asset catalog and glossary. In English and Russian.
+
+📝 Changed
+----------------------------------------
+
+* ``GlbEncoder``: GLB output now stores bone tails in joint-node ``extras``.
+* ``NbtDecoder``: expanded recognized filenames from ``sd0``–``sd4`` to ``sd0``–``sd99``.
+* **CLI**: ``mapcache`` changed from one directory ``SOURCE`` to multiple file or directory ``SOURCES``. It groups their ``.mdat`` fragments by region and requires ``--output`` when multiple sources are given.
+* ``scfile.convert.mapcache.merge()``: reports errors for unreadable ``.mdat`` sources and continues merging readable fragments.
+* ``AnimateTab``: replaced mode tabs with mode selection cards.
+* ``MainWindow``: added a collapsible sidebar and persists its expanded state.
+* ``PathField`` and ``OptionWidget``: compacted input labels and checkbox layouts.
+* ``MapTilesTab``: performs source scanning in a worker thread and displays the output resolution.
+* ``scfile.convert.files.manual()``: converts ``.mdat`` regions to ``r.<x>.<z>.mca`` and preserves their coordinates.
+* ``TexarrDecoder._parse_texture()``: reads payloads with ``read_exact(size)`` instead of ``read(size)``.
+* ``scripts/docs.py``: moved the documentation preview script from ``docs/serve.py``.
 
 🐛 Fixed
 ----------------------------------------
 
-* ``dist/scfile.exe`` no longer crashes with ``UnicodeEncodeError`` when the console uses a
-  legacy code page (for example cp1251) and progress markers cannot be encoded.
+* ``MapCacheTask``: uses the ``spawn`` multiprocessing context; ``launcher.main()`` calls ``freeze_support()`` for packaged builds.
+* ``MapCacheTask``: sends cancellation to active worker processes and checks it while merging regions.
+* ``DdsEncoder``: RGBA32F DDS headers now use the ``DX10`` pixel format and a 16-byte row pitch instead of the fixed 4-byte pitch.
+* ``scfile.convert.paths.stage()``: fixed Linux exports being created with ``mkstemp()``'s owner-only (``0600``) mode; staged outputs now use the normal umask-derived mode.
+* ``launcher._utf8_encoding()``: reconfigures ``stdout`` and ``stderr`` to UTF-8 with ``errors="replace"`` where supported, preventing ``UnicodeEncodeError`` when the console encoding cannot represent output characters.
+
 
 .. _v6.6.0:
 
