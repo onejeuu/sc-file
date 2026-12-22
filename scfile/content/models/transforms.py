@@ -193,6 +193,16 @@ def animation_to_absolute(scene: ModelScene) -> ModelScene:
     return replace(scene, animation=new_animation)
 
 
+_FP_BONE_ALIASES = {
+    "arm_r": "RightForeArm",
+    "arm_l": "LeftForeArm",
+}
+
+
+def _fp_bone_name(name: str) -> str:
+    return _FP_BONE_ALIASES.get(name.casefold(), name)
+
+
 def apply_fp_animation(animation: ModelScene, *models: ModelScene) -> ModelScene:
     """Combine model geometry with animation rig."""
 
@@ -216,15 +226,16 @@ def apply_fp_animation(animation: ModelScene, *models: ModelScene) -> ModelScene
                 if source_id >= len(model.skeleton.bones):
                     raise AnimationError(f"Model references unknown bone {source_id}.")
 
-                name = model.skeleton.bones[source_id].name
+                name = _fp_bone_name(model.skeleton.bones[source_id].name)
                 if name not in target_ids:
                     raise AnimationError(f"Animation skeleton has no bone '{name}'.")
 
         source_ids = np.zeros(len(model.skeleton.bones), dtype=np.uint8)
 
         for bone in model.skeleton.bones:
-            if bone.name in target_ids:
-                source_ids[bone.id] = target_ids[bone.name]
+            name = _fp_bone_name(bone.name)
+            if name in target_ids:
+                source_ids[bone.id] = target_ids[name]
 
         for mesh in model.meshes:
             new_mesh = replace(mesh)
@@ -245,7 +256,7 @@ def extend_fp_skeleton(animation: ModelScene, *models: ModelScene) -> ModelScene
 
     for model in models:
         source_bones = model.skeleton.bones
-        source_names = {bone.name for bone in source_bones}
+        source_names = {_fp_bone_name(bone.name) for bone in source_bones}
         if len(source_names) != len(source_bones):
             raise AnimationError("Model skeleton contains duplicate bone names.")
 
@@ -256,8 +267,9 @@ def extend_fp_skeleton(animation: ModelScene, *models: ModelScene) -> ModelScene
 
         def add_bone(source_id: int) -> int:
             bone = source_bones[source_id]
-            if bone.name in target_ids:
-                return target_ids[bone.name]
+            name = _fp_bone_name(bone.name)
+            if name in target_ids:
+                return target_ids[name]
 
             if source_id in resolving:
                 raise AnimationError("Model skeleton contains a bone hierarchy cycle.")
@@ -270,8 +282,8 @@ def extend_fp_skeleton(animation: ModelScene, *models: ModelScene) -> ModelScene
             if target_id > np.iinfo(np.uint8).max:
                 raise AnimationError("Combined skeleton contains more than 256 bones.")
 
-            target_bones.append(replace(bone, id=target_id, parent_id=parent_id))
-            target_ids[bone.name] = target_id
+            target_bones.append(replace(bone, id=target_id, parent_id=parent_id, name=name))
+            target_ids[name] = target_id
             return target_id
 
         used_ids = {
@@ -343,8 +355,9 @@ def apply_skins(scene: ModelScene, animation: ModelScene, *models: ModelScene) -
 
             # Keep target matrices for bones absent from this model
             for bone in model.skeleton.bones:
-                if bone.name in target_ids:
-                    bind[target_ids[bone.name]] = source_bind[bone.id]
+                name = _fp_bone_name(bone.name)
+                if name in target_ids:
+                    bind[target_ids[name]] = source_bind[bone.id]
 
             skins.append(bind)
 
