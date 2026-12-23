@@ -220,7 +220,8 @@ def _fp_bone_correction(name: str) -> TransformMatrix | None:
         return None
 
     position, rotation = correction
-    x, y, z, w = rotation
+    q = np.array(rotation, dtype=np.float32)
+    x, y, z, w = q / np.linalg.norm(q)
 
     matrix = np.eye(4, dtype=np.float32)
     matrix[:3, :3] = np.array(

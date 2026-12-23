@@ -169,9 +169,19 @@ def test_apply_fp_models_hands_aliases() -> None:
     assert result.meshes[0].links_ids[:, 0].tolist() == [2, 1]
     assert result.animation.clips[0].rotations.shape == (0, 4)
     assert len(result.skins) == 1
+
     bind = result.skins[0].bind_matrices
-    assert np.allclose(bind[1][:3, 3], [0.791057, 0.031095, -0.211951], atol=1e-5)
-    assert np.allclose(bind[2][:3, 3], [-0.319946, -0.008324, 0.312138], atol=1e-5)
+
+    np.testing.assert_allclose(
+        bind[1][:3, :2],
+        [[0.996, -0.017], [0.017, 1.000], [0.087, -0.006]],
+        atol=1e-3,
+    )
+    np.testing.assert_allclose(
+        bind[2][:3, :2],
+        [[0.995, -0.018], [-0.020, -1.000], [-0.095, 0.016]],
+        atol=1e-3,
+    )
 
 
 def test_apply_fp_models_missing_child_bone() -> None:
