@@ -136,13 +136,13 @@ def test_apply_fp_models_hands_aliases() -> None:
                 S.SkeletonBone(id=0, name="root"),
                 S.SkeletonBone(
                     id=1,
-                    name="LeftForeArm",
+                    name="LeftForeArmRoll",
                     parent_id=0,
                     position=np.array([-0.45, 1.5, 0.0], dtype=np.float32),
                 ),
                 S.SkeletonBone(
                     id=2,
-                    name="RightForeArm",
+                    name="RightForeArmRoll",
                     parent_id=0,
                     position=np.array([0.45, 1.5, 0.0], dtype=np.float32),
                 ),
@@ -165,13 +165,13 @@ def test_apply_fp_models_hands_aliases() -> None:
 
     result = T.apply_fp_models(animation, model)
 
-    assert [bone.name for bone in result.skeleton.bones] == ["root", "LeftForeArm", "RightForeArm"]
+    assert [bone.name for bone in result.skeleton.bones] == ["root", "LeftForeArmRoll", "RightForeArmRoll"]
     assert result.meshes[0].links_ids[:, 0].tolist() == [2, 1]
     assert result.animation.clips[0].rotations.shape == (0, 4)
     assert len(result.skins) == 1
     bind = result.skins[0].bind_matrices
-    assert np.allclose(bind[1][:3, 3], [0.583, 0.019, -0.28])
-    assert np.allclose(bind[2][:3, 3], [-0.161, 0.019, -0.28])
+    assert np.allclose(bind[1][:3, 3], [0.791057, 0.031095, -0.211951], atol=1e-5)
+    assert np.allclose(bind[2][:3, 3], [-0.319946, -0.008324, 0.312138], atol=1e-5)
 
 
 def test_apply_fp_models_missing_child_bone() -> None:

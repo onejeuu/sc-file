@@ -194,13 +194,45 @@ def animation_to_absolute(scene: ModelScene) -> ModelScene:
 
 
 _FP_BONE_ALIASES = {
-    "arm_r": "RightForeArm",
-    "arm_l": "LeftForeArm",
+    "arm_r": "RightForeArmRoll",
+    "arm_l": "LeftForeArmRoll",
+}
+
+_FP_BONE_CORRECTIONS = {
+    "arm_r": (
+        (-0.186114, 0.003650, 0.017813),
+        (0.998787, -0.009419, -0.047755, 0.007384),
+    ),
+    "arm_l": (
+        (0.186261, 0.003226, 0.016293),
+        (0.002489, 0.043628, -0.008524, -0.999009),
+    ),
 }
 
 
 def _fp_bone_name(name: str) -> str:
     return _FP_BONE_ALIASES.get(name.casefold(), name)
+
+
+def _fp_bone_correction(name: str) -> TransformMatrix | None:
+    correction = _FP_BONE_CORRECTIONS.get(name.casefold())
+    if correction is None:
+        return None
+
+    position, rotation = correction
+    x, y, z, w = rotation
+
+    matrix = np.eye(4, dtype=np.float32)
+    matrix[:3, :3] = np.array(
+        [
+            [1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y - z * w), 2.0 * (x * z + y * w)],
+            [2.0 * (x * y + z * w), 1.0 - 2.0 * (x * x + z * z), 2.0 * (y * z - x * w)],
+            [2.0 * (x * z - y * w), 2.0 * (y * z + x * w), 1.0 - 2.0 * (x * x + y * y)],
+        ],
+        dtype=np.float32,
+    )
+    matrix[:3, 3] = position
+    return matrix
 
 
 def apply_fp_animation(animation: ModelScene, *models: ModelScene) -> ModelScene:
@@ -356,8 +388,14 @@ def apply_skins(scene: ModelScene, animation: ModelScene, *models: ModelScene) -
             # Keep target matrices for bones absent from this model
             for bone in model.skeleton.bones:
                 name = _fp_bone_name(bone.name)
-                if name in target_ids:
-                    bind[target_ids[name]] = source_bind[bone.id]
+                if name not in target_ids:
+                    continue
+
+                source_matrix = source_bind[bone.id]
+                if (correction := _fp_bone_correction(bone.name)) is not None:
+                    source_matrix = correction @ source_matrix
+
+                bind[target_ids[name]] = source_matrix
 
             skins.append(bind)
 
