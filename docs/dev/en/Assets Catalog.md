@@ -1,10 +1,12 @@
 # Assets Catalog
 
-When looking for resources, also check Patch Assets and the `_localized/<language>/` and `_jurisdiction/<jurisdiction>/` trees, which may contain alternative and unique resources.
+The catalog lists game resources grouped by subject area and describes where they are located. It helps identify related files and understand how they are organized.
 
-Resource source organization and VFS structure are described in [Game Assets](Game%20Assets.md).
+Resource distribution across sources and VFS organization are described in [Game Assets](Game%20Assets.md). \
+Format purposes and relationships are described in [Game Formats](Game%20Formats.md).
 
-The purpose and relationships of formats are described in [Game Formats](Game%20Formats.md).
+> [!note]
+> When searching for resources, also consider Patch Assets and the `_localized/<language>/` and `_jurisdiction/<jurisdiction>/` trees, which may contain alternative and unique resources.
 
 ## Contents
 
@@ -303,8 +305,8 @@ The purpose and relationships of formats are described in [Game Formats](Game%20
 | Safe zone scenes         | `stalker/slices/`                                      |
 
 > [!note]
-> Tiles of a single map may be spread across multiple asset sources.
-> See [Game Assets](Game%20Assets.md) for more details on map resource organization.
+> Tiles belonging to the same map may be located in different directories and asset sources.
+> See [Game Assets](Game%20Assets.md) for details on asset source organization.
 
 ## User Interface
 

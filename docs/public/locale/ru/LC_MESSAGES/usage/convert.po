@@ -17,7 +17,10 @@ msgid "Several files and directories can be processed in one operation."
 msgstr "За одну операцию можно обработать несколько файлов и каталогов."
 
 msgid "Directories are scanned recursively."
-msgstr "Каталоги сканируются рекурсивно."
+msgstr "Папки сканируются рекурсивно."
+
+msgid "`Assets Catalog`_ lists game resource locations by category."
+msgstr "`Assets Catalog <RU Assets Catalog_>`_ содержит расположение игровых ресурсов по категориям."
 
 msgid "Standalone files"
 msgstr "Самостоятельные файлы"

@@ -6,6 +6,11 @@
 | Directories are scanned recursively.
 
 
+.. seealso::
+
+  `Assets Catalog`_ lists game resource locations by category.
+
+
 
 ----------------------------------------
 Standalone files

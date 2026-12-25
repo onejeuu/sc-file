@@ -39,6 +39,11 @@ Find related assets
     - `Body Mappings`_
 
 
+.. seealso::
+
+  `Assets Catalog`_ lists game resource locations by category.
+
+
 
 ----------------------------------------
 Arms
@@ -48,7 +53,10 @@ Arms
 
 Model and animation bones are matched by name.
 
-Weapon animations use a weapon model and the shared hands model ``highpoly/character_hands.mcsb``.
+Weapon animations use a weapon model and either the shared hands model ``highpoly/character_hands.mcsb`` or a custom hands model.
+
+Custom hands models (``*_hands.mcsb``) are located alongside armor models under ``stalker/models/armor/``.
+
 Some animations use hands only.
 
 .. code-block:: console
@@ -92,7 +100,7 @@ Models are matched by bone index.
 
 .. note::
 
-   MCAL support remains experimental.
+   ``MCAL`` (``.mcal``) support remains experimental.
    The format and practical workflows are not yet fully understood.
    Report any problem or idea for improvement in `Issues`_.
 

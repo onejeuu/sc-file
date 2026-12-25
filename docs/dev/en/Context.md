@@ -1,76 +1,68 @@
 # Project Context
 
-The purpose of scfile is to make STALCRAFT resources stored in proprietary formats available for use and research outside the game.
-This involves extracting, decoding, converting and combining data from multiple sources.
+scfile is intended for exploring STALCRAFT assets and using them outside the game. The library provides access to game data, while support for common output formats makes it possible to work with that data in third-party applications.
 
-In addition to software, the project provides technical documentation on game formats, game asset structure, and how game assets are accessed and processed. This documentation can be used independently to study STALCRAFT and develop third-party tools.
+Technical documentation covers game formats, asset organisation and how the game processes its data. It has value beyond the library itself and can be used for independent game research and development of custom tools.
 
-Access to game data through a public API and common output formats makes it possible to use existing software tools without implementing support for STALCRAFT formats in each of them. The scope of scfile functionality depends on which tasks require knowledge of game resource structure.
+## Project Scope
 
-The project does not deal with game modification, conversion back to game formats or general-purpose resource editing. Reproducing game data processing mechanisms makes sense only to the extent needed to represent resources outside the game. Conversion between third-party formats unrelated to STALCRAFT resource processing is the domain of specialized tools.
+The project focuses on game specific assets and tasks related to their use outside the game. Data processing that does not require knowledge of the game's internals is generally outside the project's scope.
 
-Project scope may change as the project develops. Expanding the scope is a separate project decision. Significant changes in project scope are often associated with major updates.
-
-Support for historical format versions makes it possible to work with resources from archived game builds. However, support for decoding a format does not mean it is available in every application operation. Supported sources are defined separately for each operation.
+The project does NOT aim to modify the game, convert assets back into game formats, provide universal resource editing or support arbitrary conversions between unrelated formats.
 
 ## Game Data Research
 
-Game resource research has value in its own right and does not require an immediate practical goal. Decisions about publishing research results and extending library functionality are made on a case-by-case basis.
+Researching game assets does not require an immediate practical purpose. Studying a format does not imply a commitment to publish the findings or implement library support. Decisions on these matters are made independently.
 
-Game format specifications are based on reverse engineering and empirical data analysis. They reflect the current understanding of data structure and purpose, which may change as new information becomes available. Field and structure names in the implementation may also reflect unconfirmed interpretations.
+Game format specifications are based on reverse engineering and empirical analysis of actual game data. They reflect the current state of knowledge and may be refined as research progresses. Some interpretations remain unconfirmed, and names used in the implementation do not necessarily reflect established meanings or purposes.
 
-A format may be included in a release with partial support. Being able to read a file does not mean that the purpose of all its data is known, that all data is extracted by the decoder or that it can be represented in an export. Limitations of decoding, export and availability of related resources are considered separately.
+Preference is given to solutions based on established properties of game data. The use of heuristics is strongly discouraged due to their limited reliability and maintenance complexity.
 
-Preference is given to solutions based on established properties of game data. Heuristics are discouraged due to limited reliability, unpredictable results and maintenance complexity. If no reliable solution exists, functionality may be omitted.
+Format support may be incomplete. The level of understanding of a format, decoding completeness and export capabilities are considered separately. Reconstructing an asset may also depend on the availability of related data.
 
 ## Game Client
 
-STALCRAFT was originally developed on top of Minecraft. Over time, the game gained its own client, in which many inherited solutions were reworked or replaced. Knowledge of Minecraft internals still helps with STALCRAFT research by making it possible to identify similarities and form hypotheses about game data structure. Similarity does not imply compatibility.
+STALCRAFT originally started as a Minecraft server but gradually evolved into a standalone game over years of independent development. Inherited systems were progressively redesigned or replaced.
 
-## Game Resources
+Its Minecraft origins can still be seen in world organisation, client architecture and game data structures. Understanding these aspects can be useful when researching the game.
 
-Game formats may have multiple versions with the same file extension. Different formats may share binary structures. Some formats without a dedicated extension are identified by known filenames.
+## Game Assets
 
-A game resource may consist of multiple related files.
-For example, model geometry, skeleton, animations, material definitions and textures may be stored separately.
-Support for individual files does not necessarily mean that the entire game resource can be reconstructed.
+File extensions do not always identify formats unambiguously. Some files are identified by their names rather than extensions. Different formats may also share binary structures.
 
-Developing support for game resources involves research into relationships between their components and ways to represent them together outside the game.
+A game asset may consist of multiple files linked by their purpose and how the game processes them. Supporting individual formats may not be sufficient to make full use of such assets outside the game.
 
-Resource organization is described in [Game Assets](Game%20Assets.md). The purpose and relationships of game formats are described in [Game Formats](Game%20Formats.md).
+Support for legacy formats makes it possible to work with assets from archived game builds.
+
+Resource organisation is described in [Game Assets](Game%20Assets.md). \
+Format purpose and relationships are described in [Game Formats](Game%20Formats.md).
 
 ## Architecture
 
-The `scfile` library provides data decoding, transformation and export tools for the application and third-party software. The `scfile.app` application uses the library and implements CLI and GUI workflows, including source selection, batch processing, operation execution and presentation of results.
+The project consists of a library (`scfile`) and an application (`scfile.app`). The library provides core functionality for working with game assets. The application builds on it to offer ready-to-use workflows through CLI and GUI.
 
-The public library API is the main interface for programmatic integration, and backward compatibility is considered when changing it. Components of `scfile.app` may also be used by third-party software, but do not provide the same compatibility guarantees and may change as the application develops.
+The library's public API is intended for third-party integration and is developed with backward compatibility in mind. The application's internal interfaces may also be used by third-party software, but evolve independently of the public API and do not provide the same compatibility guarantees.
 
-Not every library API feature needs its own user interface.
+Application capabilities are determined by the purpose of its operations and do not necessarily cover all library functionality.
 
-Each decoder and encoder specializes in one file format. Handlers for related formats may share implementations of corresponding structures.
+Each handler (`Decoder`/`Encoder`) specialises in one file format. Shared binary structures may be implemented once and reused by multiple handlers.
 
-Decoding is a library feature in its own right, not just a step in preparing data for export. `Content` serves as an intermediate representation of extracted data (IR DTO), independent of the capabilities of a particular output format. When developing decoders, the data extracted should not be limited by the capabilities of existing encoders.
+Decoding is an independent library capability. `Content` represents extracted data regardless of how it will be used. Decoding completeness must not be limited by the capabilities of existing encoders.
 
-Source game data is taken as given. Decoding correctness is determined by conformity to the structure and established semantics of the source format.
+Decoding correctness is determined by conformance to the structure and established semantics of the source format. Transformations required by the target format belong to the export stage, not the decoder.
 
-Data transformation takes into account differences in how data can be represented in source and target formats. Source data is preserved without unnecessary transformations where possible. When transformation is necessary, data semantics are preserved within the capabilities of the target format.
+Game data and the systems that process it are closely related. Reconstructing an asset as it appears in-game therefore requires accounting for the client's actual processing logic. When an operation aims to produce an alternative representation of an asset, reproducing the client's logic is not required.
 
-Output formats are selected based on their ability to represent the same kind of data, limitations of existing export options, demand and maintenance cost.
-
-Development tools in `tools` are intended for resource research, diagnostics, library audits and profiling. They are not included in the distributed user application.
-
-Library and application terminology is described in [Glossary](Glossary.md).
+Project terminology is described in [Glossary](Glossary.md).
 
 ## Project Development
 
-Development is guided by the project author. Suggestions and external contributions are considered in the context of the project's overall concept and current priorities.
+The project's direction is determined by its author. Suggestions and external contributions are considered in the context of the overall concept and current priorities.
 
-When extending functionality, its value to the project, demand and long-term maintenance cost are considered. Additional ways to solve already supported tasks are evaluated in light of the limitations of existing tools.
+The project scope may change over time. Expanding it requires a deliberate project decision.
 
-Ease of working with game resources can be a reason in its own right to develop the application further.
+New functionality is evaluated based on its practical value, demand and maintenance cost. Support for additional output formats also depends on their capabilities and the limitations of existing export methods.
 
-Design favors simple solutions with clear separation of responsibilities. Specialized components are preferred, and shared logic is separated where justified by the purpose and similarity of the data being processed.
+Development favours simple, specialised components with clearly defined responsibilities. Changes required by newly discovered game format details or updated specifications should remain local whenever possible.
 
-Component maintainability is particularly relevant as game formats evolve and knowledge of their structure improves. Changes within the responsibility of one component should remain local where possible.
-
-Performance is considered when designing and implementing components, especially for batch processing of resources.
+Performance is considered throughout design and implementation, particularly when processing large numbers of assets.

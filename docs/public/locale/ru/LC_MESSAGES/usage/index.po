@@ -8,6 +8,15 @@ msgstr ""
 msgid "🚀 Usage"
 msgstr "🚀 Использование"
 
+msgid "`Assets Catalog`_ lists game resource locations by category."
+msgstr "`Assets Catalog <RU Assets Catalog_>`_ содержит расположение игровых ресурсов по категориям."
+
+msgid "`Game Assets`_ describes game resource organisation.."
+msgstr "`Game Assets <RU Game Assets_>`_ описывает организацию игровых ресурсов."
+
+msgid "`Game Formats`_ describes game format specifications."
+msgstr "`Game Formats <RU Game Formats_>`_ описывает спецификации игровых форматов.."
+
 msgid "Quick Start"
 msgstr "Быстрый старт"
 

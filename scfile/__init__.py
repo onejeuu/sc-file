@@ -3,7 +3,7 @@ from .core import Resources
 
 __all__ = ("Options", "Resources")
 
-__version__ = "6.7.0"
+__version__ = "6.8.0"
 __author__ = "onejeuu"
 __license__ = "MIT"
 

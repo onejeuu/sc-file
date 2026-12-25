@@ -10,6 +10,13 @@
    mapcache
 
 
+.. seealso::
+
+  - `Assets Catalog`_ lists game resource locations by category.
+  - `Game Assets`_ describes game resource organisation..
+  - `Game Formats`_ describes game format specifications.
+
+
 
 ----------------------------------------
 Quick Start

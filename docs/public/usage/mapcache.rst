@@ -1,7 +1,6 @@
 ⛰️ Map cache
 ==================================================
 
-
 | :ref:`mapcache <cli-mapcache>` merges ``.mdat`` cache file(s) into Minecraft ``.mca`` region file(s).
 
 | Cache files are named ``reg.<x>.<z>.mdat`` and are stored under ``stalcraft/map_cache/<version>``.

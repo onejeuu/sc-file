@@ -2,8 +2,16 @@
 .. _GitHub: https://github.com/onejeuu/sc-file
 .. _Issues: https://github.com/onejeuu/sc-file/issues
 .. _Releases: https://github.com/onejeuu/sc-file/releases
+
 .. _Dev Docs: https://github.com/onejeuu/sc-file/blob/master/docs/README.md
-.. _Dev Docs RU: https://github.com/onejeuu/sc-file/blob/master/docs/README-RU.md
+.. _Game Assets: https://github.com/onejeuu/sc-file/blob/master/docs/dev/en/Game%20Assets.md
+.. _Game Formats: https://github.com/onejeuu/sc-file/blob/master/docs/dev/en/Game%20Formats.md
+.. _Assets Catalog: https://github.com/onejeuu/sc-file/blob/master/docs/dev/en/Assets%20Catalog.md
+
+.. _RU Dev Docs: https://github.com/onejeuu/sc-file/blob/master/docs/README-RU.md
+.. _RU Assets Catalog: https://github.com/onejeuu/sc-file/blob/master/docs/dev/ru/Assets%20Catalog.md
+.. _RU Game Assets: https://github.com/onejeuu/sc-file/blob/master/docs/dev/ru/Game%20Assets.md
+.. _RU Game Formats: https://github.com/onejeuu/sc-file/blob/master/docs/dev/ru/Game%20Formats.md
 
 .. Binary Templates
 .. _010 Editor: https://www.sweetscape.com/010editor/
@@ -17,8 +25,9 @@
 .. _MDAT.CHUNK.bt: https://github.com/onejeuu/sc-file/blob/master/templates/MDAT.CHUNK.bt
 .. _MDAT.OBJECTS.bt: https://github.com/onejeuu/sc-file/blob/master/templates/MDAT.OBJECTS.bt
 .. _HASHMAP.bt: https://github.com/onejeuu/sc-file/blob/master/templates/HASHMAP.bt
-.. _SIGN.bt: https://github.com/onejeuu/sc-file/blob/master/templates/SIGN.bt
 .. _TORRENT.bt: https://github.com/onejeuu/sc-file/blob/master/templates/TORRENT.bt
+.. _SIGN.bt: https://github.com/onejeuu/sc-file/blob/master/templates/SIGN.bt
+.. _PACK.bt: https://github.com/onejeuu/sc-file/blob/master/templates/PACK.bt
 
 .. Repository Files
 .. _Alpha Mode: https://github.com/onejeuu/sc-file/blob/master/assets/images/alphapvp.png
@@ -73,14 +82,13 @@
 .. _Inno Setup: https://jrsoftware.org/isinfo.php
 
 .. Antivirus
-.. _SmartScreen: https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation
 .. _PyInstaller Issue: https://github.com/pyinstaller/pyinstaller/issues/9266
 
 .. Legal
 .. _EXBO License: https://exbo.net/legal/gl_launcher_licence.pdf
-.. _EXBO Mods: https://support.exbo.net/en/help-center/articles/1/37/386
-.. _EXBO License RU: https://exbo.net/legal/ru_launcher_licence.pdf
-.. _EXBO Mods RU: https://support.exbo.net/ru/help-center/articles/1/37/386
+.. _EXBO Mods: https://support.exbo.net/en/help-center/articles/60/62/386
+.. _RU EXBO License: https://exbo.net/legal/ru_launcher_licence.pdf
+.. _RU EXBO Mods: https://support.exbo.net/ru/help-center/articles/60/62/386
 
 .. Animate
 .. _3D Avatar Facial Mocap: https://forum.exbo.net/d/189963

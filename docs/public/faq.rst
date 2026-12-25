@@ -11,7 +11,7 @@ Q: Is it safe to use this program?
 Yes. Using this program to export assets is safe.
 
 *Be careful when sharing this project on official communities,
-as such tools may be considered undesirable and may be removed or moderated there.*
+as such tools may be undesirable and subject to moderation there.*
 
 
 Q: Can I modify or replace game files?
@@ -33,9 +33,10 @@ No. Reverse encoding is not available.
 
 An open source encoder would let users alter client assets too easy.
 It would lower the barrier to changes intended to gain an advantage.
-It could also provoke stricter asset protection or repeated format changes,
+It could also provoke stricter asset protection,
 making legitimate extraction and research harder.
 Public functionality therefore ends at unidirectional export.
+
 
 
 ----------------------------------------
@@ -47,7 +48,8 @@ Q: Are game asset files encrypted?
 
 Mostly not.
 
-| Supported asset formats are ordinary binary data in proprietary formats.
+| Supported game formats are ordinary binary data in proprietary formats.
+| Only some sensitive resources are encrypted and require a key.
 | :doc:`Details about formats → <formats>`
 
 
@@ -63,20 +65,47 @@ Q: What does conversion actually do?
    Source game format → Decoder → Intermediate Content → Encoder → Output standard format
 
 
-Q: What determines which output formats are supported?
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Output format must be able to represent same semantic kind of data as the source.
-
-Support also has to justify its maintenance cost.
-Each format should serve a distinct purpose rather than duplicate another without a meaningful benefit.
-
-Conversions between different kinds of content are left to other specialized tools.
-
 
 ----------------------------------------
-🧩 Formats
+📦 Resources
 ----------------------------------------
+
+Q: Where can I find <ResourceName>?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The `Assets Catalog`_ lists known resource locations grouped by subject area.
+
+For more information:
+
+- `Game Assets`_ describes resource organization and the virtual file system (VFS).
+- `Game Formats`_ describes file formats and relationships between resources.
+
+Some resources, including materials, shaders, colliders and vector graphics, are stored in encrypted ``XEON`` (``.xeon``) containers and are therefore unavailable.
+
+
+Q: Why are encrypted resources not supported?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Some game resources are encrypted, including ``XEON`` (``.xeon``) bundles. Accessing their contents requires decryption keys, which are not distributed.
+
+Distributing decryption keys or a way to obtain them would tie the program to the game's protection system.
+Key changes would require program updates, while changes to how keys are stored or protected would require renewed investigation.
+Publicly sharing a key retrieval mechanism could also encourage stronger protection measures.
+
+Encrypted resource decoding is not currently planned.
+
+
+Q: Can I export a complete 3D map?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Complete 3D map requires assembling map geometry and placing the corresponding game objects, with their models and materials.
+Some of these resources are stored in encrypted ``XEON`` (``.xeon``) containers.
+
+Convenient workflow would involve selecting map areas, gathering the required resources, previewing them and assembling the resulting scene.
+This would require a dedicated tool with its own interface and workflow.
+
+Complete 3D map export is not planned.
+
 
 Q: What programs support ``.dds`` files?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -87,7 +116,7 @@ Recommended viewers are XnView_ for general use and WTV_ as a lightweight altern
 Q: How to convert ``.dds`` textures to ``.png``?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Use ImageMagick_ or FFmpeg_.
+You can use ImageMagick_ or FFmpeg_.
 
 .. code-block:: bash
   :caption: ImageMagick
@@ -106,43 +135,39 @@ Q: Why do models have weird or black textures?
 In Blender, make sure node alpha mode is set to ``Channel Packed`` (`Screenshot <Alpha Mode_>`_).
 
 
+
 ----------------------------------------
 🛠 Troubleshooting
 ----------------------------------------
 
-Q: Game update broke <Any Filename> decoding!
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Q: Game update broke <FileName> decoding!
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-An update may introduce a new format version or a file variant unsupported by the current decoder.
-Try the latest release. If the problem remains, `open an issue <Issues_>`_ and attach the file.
-In case of large changes, it might take some time to adapt.
+Game updates may introduce changes to resource formats that are not yet supported.
+
+Check for a `newer release <Releases_>`_. If the problem persists, open an `issue <Issues_>`_ and attach the affected file so it can be investigated and support can be added.
 
 
 Q: Why antivirus blocks ``scfile.exe``?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-SmartScreen evaluates the reputation of a downloaded file and its publisher.
-An unsigned new executable may therefore be shown as unrecognized.
-`Microsoft documents this behaviour <SmartScreen_>`_.
+Microsoft SmartScreen may warn about a new or unsigned executable because it has not yet established a reputation.
 
-VirusTotal aggregates independent engine results.
-**A detection from one engine is neither proof of malware nor a reason to ignore the warning.**
-Executables built with PyInstaller_ can trigger generic heuristic detections,
-as documented in the `PyInstaller issue tracker <PyInstaller Issue_>`_.
+VirusTotal combines results from multiple antivirus engines. An isolated generic heuristic detection can be a false positive.
+This is a known issue with some executables built using PyInstaller, as noted in the `PyInstaller issue tracker <PyInstaller Issue_>`_.
 
 
-Q: How to report a bug?
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Q: How do I report a bug?
+^^^^^^^^^^^^^^^^^^^^^^^^^
 
-`Open an issue <Issues_>`_.
+`Open an issue <Issues_>`_ and include:
 
-Please try to include:
+- What you did.
+- What you expected and what happened.
+- The related file, if applicable.
 
-- **Detailed action description**.
-- **Expected and actual result**.
-- **Related file** (if applicable).
+For questions and usage advice, use `Telegram <TG_>`_.
 
-Questions and usage advice belong in `Telegram <TG_>`_.
 
 
 ----------------------------------------

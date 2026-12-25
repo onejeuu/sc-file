@@ -42,6 +42,12 @@ msgstr "Папка с тайлами"
 msgid "Use flat folder with all ``.ol`` tiles needed."
 msgstr "Укажите папку со всеми нужными тайлами ``.ol``."
 
+msgid "`Assets Catalog`_ lists game resource locations by category."
+msgstr "`Assets Catalog <RU Assets Catalog_>`_ содержит расположение игровых ресурсов по категориям."
+
+msgid "`Game Assets`_ describes game resource organisation.."
+msgstr "`Game Assets <RU Game Assets_>`_ описывает организацию игровых ресурсов."
+
 msgid "Tile folder"
 msgstr "Папка с тайлами"
 

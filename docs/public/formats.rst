@@ -2,9 +2,16 @@
 ==================================================
 
 .. warning::
-  Format specifications are based on **reverse-engineering** and may contain inaccuracies.
 
-| Binary templates for `010 Editor`_ are available in the `templates`_ directory.
+  Format specifications are based on *reverse-engineering* and *empirical data analysis*. **Inaccuracies are possible.**
+
+
+.. seealso::
+
+  - `Assets Catalog`_ lists game resource locations by category.
+  - `Game Assets`_ describes game resource organisation.
+  - `Game Formats`_ describes game format specifications.
+  - `Binary Templates <templates_>`_ are provided for `010 Editor`_.
 
 
 
@@ -19,7 +26,7 @@
 
 :Template: MCSA.bt_
 :Purpose: Model scene.
-:Contents: Geometry, Skeleton, Animation clips, Blend shapes.
+:Contents: Geometry, skeleton, animation clips and blend shapes.
 :Support: Versions ``7.0``, ``8.0``, ``9.0``, ``10.0``, ``11.0``, ``12.0``, ``15.0``.
 
 
@@ -30,7 +37,8 @@
 
 :Template: MCSA.bt_
 :Purpose: Model scene.
-:Contents: Same as `.mcsa <mcsa_>`_. Has rsa signature before content.
+:Contents: Same as `.mcsa <mcsa_>`_, with an RSA signature.
+:Support: Versions ``7.0``, ``8.0``, ``9.0``, ``10.0``, ``11.0``, ``12.0``, ``15.0``.
 
 
 .. _mcvd:
@@ -39,7 +47,8 @@
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 :Template: MCSA.bt_
-:Purpose: Colliders and physics.
+:Purpose: Collision (Trace) models.
+:Support: Versions ``7.0``, ``8.0``, ``9.0``, ``10.0``, ``11.0``, ``12.0``, ``15.0``.
 :Note: :ref:`Animation sets <mcvd-animation>` use the same suffix.
 
 
@@ -53,6 +62,7 @@
 :Purpose: Animated particle model.
 :Contents: Frame based geometry.
 :Support: Versions ``5``, ``6``.
+:Note: Exports only first frame.
 
 
 .. _model-export:
@@ -110,6 +120,7 @@ Export
 :Template: MCSA.bt_
 :Purpose: Standalone animation.
 :Contents: Skeletal and facial animation clips.
+:Support: Versions ``7.0``, ``8.0``, ``9.0``, ``10.0``, ``11.0``, ``12.0``, ``15.0``.
 :Note: Usually located in ``assets/highpoly``.
 
 
@@ -119,7 +130,7 @@ Export
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 :Template: MCAL.bt_
-:Purpose: Shared animation by models with matching skeletons.
+:Purpose: Animation shared by models with matching skeletons.
 :Contents: Skeletal animation clips.
 
 
@@ -210,16 +221,6 @@ Export
     - ``RGBA32F``
     - ``R32G32B32A32``
     - ``None``
-
-
-.. _sign:
-
-``.sign`` Texture Signatures
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-:Template: SIGN.bt_
-:Purpose: Texture integrity verification.
-:Contents: Texture paths, headers and mipmap images hashes.
 
 
 
@@ -359,37 +360,56 @@ Export
 📝 Text Formats
 ----------------------------------------
 
-.. _text:
+.. _lang:
 
-.. list-table::
-  :header-rows: 1
+``.lang`` Localization
+^^^^^^^^^^^^^^^^^^^^^^
 
-  * - Suffix
-    - Format
-    - Purpose
-  * - ``.lang``
-    - `Java Properties <Propetries_>`_
-    - Localization strings
-  * - ``.properties``
-    - `Java Properties <Propetries_>`_
-    - Configurations
-  * - ``.md``
-    - Markdown_
-    - Formatted text
-  * - ``.srt``
-    - SubRip_
-    - Subtitles
-  * - ``.smm``
-    - JSON_
-    - Mob configuration
+:Format: `Java Properties <Propetries_>`_.
+:Purpose: Localization strings.
+:Support: Parsing.
 
 
+.. _properties:
 
-----------------------------------------
-🛠️ Config Files
-----------------------------------------
+``.properties`` Configurations
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:Format: `Java Properties <Propetries_>`_.
+:Purpose: Configurations.
+
+
+.. _md:
+
+``.md`` Markdown
+^^^^^^^^^^^^^^^^
+
+:Format: Markdown_.
+:Purpose: Formatted text.
+
+
+.. _srt:
+
+``.srt`` Subtitles
+^^^^^^^^^^^^^^^^^
+
+:Format: SubRip_.
+:Purpose: Subtitles.
+
+
+.. _smm:
+
+``.smm`` Mob Configuration
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:Format: JSON_.
+:Purpose: Mob configuration.
+
 
 .. _configs:
+
+Configs
+^^^^^^^
 
 .. list-table::
   :header-rows: 1
@@ -414,29 +434,29 @@ Export
     - Custom map markers
 
 
-
 ----------------------------------------
-🕹️ Launcher Formats
+🛡 Resource Protection
 ----------------------------------------
 
-.. _map:
+.. _sign:
 
-``.map`` Hash Mappings
+``.sign`` Texture Signatures
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-:Template: HASHMAP.bt_
-:Purpose: Launcher file integrity verification.
-:Contents: Game asset paths and SHA-1 hashes.
+:Template: SIGN.bt_
+:Purpose: Texture integrity verification.
+:Contents: Texture paths, headers and mipmap hashes.
+:Support: Parsing.
 
 
-.. _torrent:
+.. _pack:
 
-``.torrent.bin`` Torrent Binary
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+``.pack`` Model List
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-:Template: TORRENT.bt_
-:Purpose: Game content delivery.
-:Contents: Modified ``.torrent`` (`Torrent File`_).
+:Template: PACK.bt_
+:Purpose: Lists permitted models.
+:Support: Parsing.
 
 
 
@@ -452,7 +472,7 @@ Export
 
 .. _l:
 
-``.l`` Assets Layer
+``containers.l`` Assets Layer
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 :Purpose: Manifest of ``.xeon`` bundles.
@@ -464,8 +484,8 @@ Export
 ``.xeon`` Encrypted Bundle
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-:Purpose: Bundle with sensitive client data.
-:Contents: Copy of the assets folder structure.
+:Purpose: Bundle of protected resources.
+:Contents: Configurations (``.json``), materials (``.mcmtl``), texture metadata (``.mcmeta``), shaders (``.vert``, ``.frag``), colliders (``.aabb``), animation graphs (``.sac``), effekseer effects (``.efkefc``).
 
 
 .. _mcws:
@@ -496,10 +516,41 @@ Export
 :Contents: Adaptive audio events.
 
 
+
+----------------------------------------
+📄 Client Metadata
+----------------------------------------
+
 .. _metadata:
 
 ``metadata`` Deobfuscation Mappings
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-:Purpose: Recovery of obfuscated symbol names for debugging.
-:Contents: Symbol name mappings.
+:Purpose: Deobfuscation of Java client native library symbols.
+:Contents: Mappings between obfuscated and original symbol names.
+
+
+
+----------------------------------------
+🕹️ Launcher Formats
+----------------------------------------
+
+.. _map:
+
+``.map`` Hash Mappings
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:Template: HASHMAP.bt_
+:Purpose: Launcher file integrity verification.
+:Contents: Game asset paths and SHA-1 hashes.
+:Support: Parsing.
+
+
+.. _torrent:
+
+``.torrent.bin`` Torrent Binary
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:Template: TORRENT.bt_
+:Purpose: Game content delivery.
+:Contents: Modified ``.torrent`` (`Torrent File`_).

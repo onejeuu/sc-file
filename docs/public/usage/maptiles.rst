@@ -26,6 +26,12 @@ By default ``--region`` uses system language.
 :ref:`Full command options → <cli-maptiles>`
 
 
+.. seealso::
+
+  - `Assets Catalog`_ lists game resource locations by category.
+  - `Game Assets`_ describes game resource organisation..
+
+
 Folder of tiles
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
