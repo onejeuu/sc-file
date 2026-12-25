@@ -1,3 +1,4 @@
+from scfile.enums import FileFormat
 from scfile.formats import registry
 
 
@@ -24,3 +25,9 @@ def test_conversions() -> None:
         assert conversion.decoder is registry.decoders[source]
         assert conversion.encoder is registry.encoders[target]
         assert conversion.decoder.content_type is conversion.encoder.content_type
+
+
+def test_match_compound_suffix() -> None:
+    decoder = registry.decoders[FileFormat.TORRENT]
+    assert registry.match("metadata.torrent.bin") is decoder
+    assert registry.match("metadata.bin") is None

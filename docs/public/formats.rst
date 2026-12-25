@@ -555,3 +555,4 @@ Configs
 :Template: TORRENT.bt_
 :Purpose: Game content delivery.
 :Contents: Modified ``.torrent`` (`Torrent File`_).
+:Support: Parsing.

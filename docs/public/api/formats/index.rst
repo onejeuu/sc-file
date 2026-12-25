@@ -33,6 +33,7 @@ Modules
    pack
    properties
    sign
+   torrent
 
 Registry
 ----------------------------------------

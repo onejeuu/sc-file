@@ -22,6 +22,7 @@ from . import (
     properties,
     sign,
     texarr,
+    torrent,
     zip,
     pack,
 )
@@ -46,6 +47,7 @@ from .png import PngEncoder
 from .properties import PropertiesDecoder
 from .sign import SignDecoder
 from .texarr import TexarrDecoder
+from .torrent import TorrentDecoder
 from .zip import ZipEncoder
 from .pack import PackDecoder
 from .registry import Registry
@@ -70,6 +72,7 @@ registry = Registry(
         PropertiesDecoder,
         SignDecoder,
         TexarrDecoder,
+        TorrentDecoder,
     ),
     encoders=(
         DdsEncoder,
@@ -108,6 +111,7 @@ __all__ = (
     "properties",
     "sign",
     "texarr",
+    "torrent",
     "zip",
     "DdsEncoder",
     "EfkmodelDecoder",
@@ -131,6 +135,7 @@ __all__ = (
     "PropertiesDecoder",
     "SignDecoder",
     "TexarrDecoder",
+    "TorrentDecoder",
     "ZipEncoder",
     "registry",
 )

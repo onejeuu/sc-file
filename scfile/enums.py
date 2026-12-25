@@ -4,7 +4,7 @@ from enum import IntEnum, StrEnum, auto
 
 
 class FileFormat(StrEnum):
-    """File extension without dot."""
+    """File suffix without leading dot."""
 
     NONE = ""
     DDS = auto()
@@ -29,6 +29,7 @@ class FileFormat(StrEnum):
     PROPERTIES = auto()
     SIGN = auto()
     TEXARR = auto()
+    TORRENT = "torrent.bin"
     ZIP = auto()
 
     @property

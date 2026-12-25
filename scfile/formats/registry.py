@@ -52,7 +52,7 @@ class Registry:
                 (decoder.format, encoder.format): Conversion(decoder, encoder)
                 for decoder in self.decoders.values()
                 for encoder in self.encoders.values()
-                if decoder.convertible and decoder.content_type is encoder.content_type
+                if decoder.standalone and decoder.content_type is encoder.content_type
             }
         )
 
@@ -63,7 +63,29 @@ class Registry:
         """Resolve a decoder from a source name."""
 
         path = Path(source)
-        return self._names.get(path.name.lower()) or self._names.get(path.suffix.lower())
+        name = path.name.lower()
+
+        decoder = self._names.get(name)
+        if decoder is not None:
+            return decoder
+
+        suffixes = path.suffixes
+        if not suffixes:
+            return None
+
+        if len(suffixes) == 1:
+            return self._names.get(suffixes[0].lower())
+
+        suffix = "".join(suffixes).lower()
+
+        for part in suffixes:
+            decoder = self._names.get(suffix)
+            if decoder is not None:
+                return decoder
+
+            suffix = suffix[len(part.lower()) :]
+
+        return None
 
     def filters(
         self,
