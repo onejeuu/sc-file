@@ -2,6 +2,32 @@
 📋 Changelog
 ==================================================
 
+.. _v6.8.0:
+
+v6.8.0 (2026-12-26)
+==================================================
+
+✨ Added
+--------------------------------------------------
+
+* ``Animate``: added support for custom hands in first-person retargeting.
+* ``PropertiesDecoder``: parses Java Properties files (``.properties``).
+* ``TorrentDecoder``: parses ``.torrent.bin`` files.
+
+📝 Changed
+--------------------------------------------------
+
+* ``McsaDecoder``: restored support for MCSA, MCSB and MCVD versions ``13.0`` and ``14.0``.
+* ``McalDecoder``: reads the format version before parsing the header and rejects unsupported versions.
+* ``LangDecoder``: shares parsing logic with ``PropertiesDecoder``.
+* ``Registry.match``: resolves compound extensions such as ``.torrent.bin``.
+* ``apply_fp_animation``: maps ``arm_l`` and ``arm_r`` to the corresponding forearm roll bones.
+* ``apply_skins``: applies bind matrix corrections for custom hands and normalises correction quaternions.
+* **Docs**: revised project documentation, including architecture, development principles, resource organisation, format descriptions, FAQ and usage guides.
+* **Development**: revised contribution guidelines.
+
+
+
 .. _v6.7.0:
 
 v6.7.0 (2026-12-17)
@@ -42,6 +68,7 @@ v6.7.0 (2026-12-17)
 * ``launcher._utf8_encoding()``: reconfigures ``stdout`` and ``stderr`` to UTF-8 with ``errors="replace"`` where supported, preventing ``UnicodeEncodeError`` when the console encoding cannot represent output characters.
 
 
+
 .. _v6.6.0:
 
 v6.6.0 (2026-12-09)
@@ -60,6 +87,7 @@ v6.6.0 (2026-12-09)
 ----------------------------------------
 
 * **Templates:** updated ``EFKMODEL.bt`` for model version ``6``.
+
 
 
 .. _v6.5.0:
