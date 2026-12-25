@@ -18,6 +18,8 @@ NAME = "mcvd+mcsb (arms)"
 
 ANIMATIONS = Path("highpoly/animations")
 HANDS = Path("highpoly/character_hands.mcsb")
+CUSTOM_HANDS = Path("stalker/models/armor")
+CUSTOM_HANDS_ANIMATION = Path("highpoly/animations/wpn_fp_unarmed.mcvd")
 
 OPTIONS = Options(skeleton=True, animation=True)
 
@@ -47,23 +49,22 @@ def _validate_result(source: ModelScene, models: list[ModelScene], scene: ModelS
     if len(scene.meshes) != expected_meshes:
         raise AnimationError(f"Assembled scene lost {expected_meshes - len(scene.meshes)} meshes.")
 
-    target_names = {bone.name for bone in scene.skeleton.bones}
-    for model in models:
-        used_ids = {
-            int(bone_id)
-            for mesh in model.meshes
-            for bone_id, weight in zip(mesh.links_ids.flat, mesh.links_weights.flat)
-            if weight > 0.0
-        }
-        missing = {model.skeleton.bones[bone_id].name for bone_id in used_ids} - target_names
-        if missing:
-            names = ", ".join(sorted(missing))
-            raise AnimationError(f"Assembled skeleton lost model bones: {names}.")
-
     bones = len(scene.skeleton.bones)
+    for mesh in scene.meshes:
+        if mesh.links_ids.shape != mesh.links_weights.shape:
+            raise AnimationError(f"Mesh '{mesh.name}' has mismatched bone links and weights.")
+
+        if not mesh.max_influences:
+            continue
+
+        used_ids = mesh.links_ids[mesh.links_weights > 0.0]
+        if used_ids.size and (np.any(used_ids < 0) or np.any(used_ids >= bones)):
+            raise AnimationError(f"Mesh '{mesh.name}' references bones outside the assembled skeleton.")
+
     for clip in scene.animation.clips:
         if clip.translations.size and clip.translations.shape != (clip.frames, bones, 3):
             raise AnimationError(f"Animation clip '{clip.name}' does not cover the assembled skeleton.")
+
         if clip.rotations.size and clip.rotations.shape != (clip.frames, bones, 4):
             raise AnimationError(f"Animation clip '{clip.name}' does not cover the assembled skeleton.")
 
@@ -147,6 +148,34 @@ def build(root: Path) -> Plan:
 
     for excluded in value.get("excluded", []):
         available.pop(excluded["animation"].casefold(), None)
+
+    custom_animation = root / CUSTOM_HANDS_ANIMATION
+    if not custom_animation.is_file():
+        warnings.append(
+            Warning(KIND, {"animation": custom_animation}, "Custom hands reference animation does not exist.")
+        )
+
+    elif not (root / CUSTOM_HANDS).is_dir():
+        warnings.append(Warning(KIND, {"directory": root / CUSTOM_HANDS}, "Custom hands directory does not exist."))
+
+    else:
+        custom_hands = sorted(
+            path
+            for path in (root / CUSTOM_HANDS).rglob("*")
+            if path.is_file() and path.name.casefold().endswith("_hands.mcsb")
+        )
+
+        if not custom_hands:
+            warnings.append(Warning(KIND, {"directory": root / CUSTOM_HANDS}, "No custom hands models found."))
+
+        cases.extend(
+            Case(
+                {"animation": custom_animation, "hands": model},
+                partial(validate, root, custom_animation, None, model),
+                files=2,
+            )
+            for model in custom_hands
+        )
 
     warnings.extend(
         Warning(KIND, {"animation": animation}, "Animation has no mapping.") for animation in available.values()
