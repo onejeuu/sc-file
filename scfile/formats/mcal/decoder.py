@@ -6,7 +6,10 @@ from scfile.content.models import Feature
 from scfile.core import ModelDecoder
 from scfile.enums import ByteOrder, F, FileFormat
 from scfile.enums import SafetyLimit as Limit
+from scfile.exceptions import ModelVersionError
 from scfile.io.models import ModelReader
+
+from .versions import SUPPORTED_VERSIONS
 
 
 class McalDecoder(ModelDecoder[ModelReader]):
@@ -16,15 +19,25 @@ class McalDecoder(ModelDecoder[ModelReader]):
 
     io_factory = ModelReader
     standalone = False
-    features = (Feature.BONE_ANIMATION,)
+    features = (Feature.BONE_ANIMATION, Feature.MORPH_ANIMATION)
 
     @override
     def _parse(self):
+        self._parse_version()
         self._parse_header()
         self._parse_animation()
 
-    def _parse_header(self):
+    def _parse_version(self):
         self.data.meta.version = self.io.value(F.F32)
+
+        if self.data.meta.version not in SUPPORTED_VERSIONS:
+            raise ModelVersionError(
+                self.data.meta.version,
+                location=self.location,
+                offset=self.io.tell(),
+            )
+
+    def _parse_header(self):
         self.data.meta.counts.bones = self.io.value(F.U8)
         self.data.scene.scale.position = self.io.value(F.F32)
 
