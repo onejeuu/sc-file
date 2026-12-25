@@ -6,15 +6,17 @@
 
 ### Project Documentation
 
+Describes game data and development principles. It can be used for independent game research and the development of custom tools.
+
 - 📖 [Context](dev/en/Context.md): project purpose and scope, principles of game data research and scfile development
+- 📖 [Assets Catalog](dev/en/Assets%20Catalog.md): game resource locations by category.
 - 📖 [Game Assets](dev/en/Game%20Assets.md): organisation and storage of game resources, and how they are accessed.
 - 📖 [Game Formats](dev/en/Game%20Formats.md): purpose of game formats, relationships between them, and specifics of data representation and export.
-- 📖 [Assets Catalog](dev/en/Assets%20Catalog.md): game resource locations by category.
 - 📖 [Glossary](dev/en/Glossary.md): library, application and game data terminology.
 
 ### Public Documentation
 
-Documentation on using the application and library is available on [Read the Docs](https://sc-file.readthedocs.io/).
+Intended for application and library users. It is published on [Read the Docs](https://sc-file.readthedocs.io/).
 
 - 📁 [`public/`](public/): Sphinx sources and configuration.
   - 📁 [`locale/ru/LC_MESSAGES/`](public/locale/ru/LC_MESSAGES/): Russian translations.
