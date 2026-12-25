@@ -377,6 +377,7 @@ Export
 
 :Format: `Java Properties <Propetries_>`_.
 :Purpose: Configurations.
+:Support: Parsing.
 
 
 .. _md:

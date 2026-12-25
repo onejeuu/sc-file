@@ -5,7 +5,14 @@ from typing import cast
 import pytest
 
 from scfile.exceptions import BinaryStructureError
-from scfile.formats import HashmapDecoder, JsonEncoder, LangDecoder, NbtDecoder, SignDecoder
+from scfile.formats import (
+    HashmapDecoder,
+    JsonEncoder,
+    LangDecoder,
+    NbtDecoder,
+    PropertiesDecoder,
+    SignDecoder,
+)
 
 from .conftest import ASSETS, export
 
@@ -32,11 +39,16 @@ def test_nbt_documents(source: Path) -> None:
     assert json.loads(actual) == json.loads(expected)
 
 
-def test_lang_entries() -> None:
-    with LangDecoder(SOURCE / "strings.lang") as decoder:
+@pytest.mark.parametrize("decoder_type", (LangDecoder, PropertiesDecoder))
+def test_properties_entries(tmp_path: Path, decoder_type: type[PropertiesDecoder]) -> None:
+    source = tmp_path / "strings.properties"
+    source.write_text("# comment\nhello=world\nempty=\nignored\n", encoding="utf-8")
+
+    with decoder_type(source) as decoder:
         data = decoder.decode().value
 
     assert data == {"hello": "world", "empty": ""}
+    assert not decoder.exportable
 
 
 def test_sign_texture_metadata() -> None:

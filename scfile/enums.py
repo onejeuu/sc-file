@@ -26,6 +26,7 @@ class FileFormat(StrEnum):
     OL = auto()
     PACK = auto()
     PNG = auto()
+    PROPERTIES = auto()
     SIGN = auto()
     TEXARR = auto()
     ZIP = auto()

@@ -19,6 +19,7 @@ from . import (
     obj,
     ol,
     png,
+    properties,
     sign,
     texarr,
     zip,
@@ -42,6 +43,7 @@ from .nbt import NbtDecoder
 from .obj import ObjEncoder
 from .ol import OlDecoder
 from .png import PngEncoder
+from .properties import PropertiesDecoder
 from .sign import SignDecoder
 from .texarr import TexarrDecoder
 from .zip import ZipEncoder
@@ -65,6 +67,7 @@ registry = Registry(
         NbtDecoder,
         OlDecoder,
         PackDecoder,
+        PropertiesDecoder,
         SignDecoder,
         TexarrDecoder,
     ),
@@ -102,6 +105,7 @@ __all__ = (
     "ol",
     "pack",
     "png",
+    "properties",
     "sign",
     "texarr",
     "zip",
@@ -124,6 +128,7 @@ __all__ = (
     "OlDecoder",
     "PackDecoder",
     "PngEncoder",
+    "PropertiesDecoder",
     "SignDecoder",
     "TexarrDecoder",
     "ZipEncoder",

@@ -30,6 +30,8 @@ Modules
    json
    hashmap
    lang
+   pack
+   properties
    sign
 
 Registry
