@@ -167,14 +167,14 @@ class McsaDecoder(ModelDecoder[ModelReader]):
             self._parse_links(mesh, counts.vertices, counts.max_influences)
 
         # Blend Shape Mapping
-        if channel_ids is not None:
+        if self.data.meta.version >= 15.0 and mesh.has_blend_shapes:
             mesh.blend_vertex_map = self.io.array(F.U16, counts.vertices)
 
         # Polygon faces
         mesh.polygons = self.io.polygons(counts.polygons, mesh.polygon_quads)
 
         # Blend Shape Deltas
-        if channel_ids is not None:
+        if self.data.meta.version >= 15.0 and mesh.has_blend_shapes:
             self._parse_blend_shapes(mesh, channel_ids)
 
         self.data.scene.meshes.append(mesh)
@@ -184,38 +184,45 @@ class McsaDecoder(ModelDecoder[ModelReader]):
         mesh: S.ModelMesh,
         counts: S.MeshCounts,
     ) -> np.ndarray | None:
-        if self.data.meta.version < 15.0:
+        if self.data.meta.version < 13.0:
             return None
 
         mesh.has_blend_shapes = self.io.value(F.BOOL)
-        if not mesh.has_blend_shapes:
+
+        if self.data.meta.version < 15.0 or not self.data.meta.flags.get(Feature.SKELETON) or not mesh.has_blend_shapes:
             return None
 
         counts.blend_shapes = self.io.value(F.U8)
         return self.io.array(F.I16, counts.blend_shapes)
 
-    def _parse_blend_shapes(self, mesh: S.ModelMesh, channel_ids: np.ndarray):
-        # # Unknown: Skip reference string
+    def _parse_blend_shapes(
+        self,
+        mesh: S.ModelMesh,
+        channel_ids: np.ndarray | None,
+    ) -> None:
+        # Unknown: Skip reference string
         self.io.string()
 
         count = self.io.value(F.U8)
         vertices = self.io.count(F.U16, Limit.VERTICES)
         names = [self.io.string() for _ in range(count)]
 
-        if len(channel_ids) != count:
+        if channel_ids is not None and len(channel_ids) != count:
             raise BinaryStructureError(location=self.location, offset=self.io.tell())
 
         self.io.check(count * vertices, Limit.BLEND_DELTAS)
         deltas = self.io.blend_shapes(count, vertices, mesh.blend_vertex_map)
 
-        for index, (name, delta, channel_id) in enumerate(zip(names, deltas, channel_ids)):
+        for index, (name, delta) in enumerate(zip(names, deltas)):
             # Omit undeformed basis target
             if index == 0 and not delta.any():
                 continue
 
             shape = S.BlendShape(name, delta)
             mesh.blend_shapes.append(shape)
-            self._ctx["BLEND_SHAPE_CHANNELS"].append((shape, int(channel_id)))
+
+            if channel_ids is not None:
+                self._ctx["BLEND_SHAPE_CHANNELS"].append((shape, int(channel_ids[index])))
 
     def _parse_positions(self, mesh: S.ModelMesh, count: int):
         mesh.vertices = self.io.vertex(

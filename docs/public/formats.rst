@@ -27,7 +27,7 @@
 :Template: MCSA.bt_
 :Purpose: Model scene.
 :Contents: Geometry, skeleton, animation clips and blend shapes.
-:Support: Versions ``7.0``, ``8.0``, ``9.0``, ``10.0``, ``11.0``, ``12.0``, ``15.0``.
+:Support: Versions ``7.0``, ``8.0``, ``9.0``, ``10.0``, ``11.0``, ``12.0``, ``13.0``, ``14.0``, ``15.0``.
 
 
 .. _mcsb:
@@ -38,7 +38,7 @@
 :Template: MCSA.bt_
 :Purpose: Model scene.
 :Contents: Same as `.mcsa <mcsa_>`_, with an RSA signature.
-:Support: Versions ``7.0``, ``8.0``, ``9.0``, ``10.0``, ``11.0``, ``12.0``, ``15.0``.
+:Support: Versions ``7.0``, ``8.0``, ``9.0``, ``10.0``, ``11.0``, ``12.0``, ``13.0``, ``14.0``, ``15.0``.
 
 
 .. _mcvd:
@@ -48,7 +48,7 @@
 
 :Template: MCSA.bt_
 :Purpose: Collision (Trace) models.
-:Support: Versions ``7.0``, ``8.0``, ``9.0``, ``10.0``, ``11.0``, ``12.0``, ``15.0``.
+:Support: Versions ``7.0``, ``8.0``, ``9.0``, ``10.0``, ``11.0``, ``12.0``, ``13.0``, ``14.0``, ``15.0``.
 :Note: :ref:`Animation sets <mcvd-animation>` use the same suffix.
 
 
@@ -120,7 +120,7 @@ Export
 :Template: MCSA.bt_
 :Purpose: Standalone animation.
 :Contents: Skeletal and facial animation clips.
-:Support: Versions ``7.0``, ``8.0``, ``9.0``, ``10.0``, ``11.0``, ``12.0``, ``15.0``.
+:Support: Versions ``7.0``, ``8.0``, ``9.0``, ``10.0``, ``11.0``, ``12.0``, ``13.0``, ``14.0``, ``15.0``.
 :Note: Usually located in ``assets/highpoly``.
 
 

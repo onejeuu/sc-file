@@ -10,6 +10,8 @@ SUPPORTED_VERSIONS: list[Version] = [
     10.0,
     11.0,
     12.0,
+    13.0,
+    14.0,
     15.0,
 ]
 """Supported MCSA format versions."""
@@ -17,13 +19,6 @@ SUPPORTED_VERSIONS: list[Version] = [
 VERSION_MAP: dict[Version, Features] = {
     7.0: (Feature.SKELETON, Feature.UV, Feature.NORMALS, Feature.COLORS),
     8.0: (Feature.SKELETON, Feature.UV, Feature.NORMALS, Feature.TANGENTS, Feature.COLORS),
-    9.0: (
-        Feature.SKELETON,
-        Feature.UV,
-        Feature.UV2,
-        Feature.NORMALS,
-        Feature.TANGENTS,
-        Feature.COLORS,
-    ),
+    9.0: (Feature.SKELETON, Feature.UV, Feature.UV2, Feature.NORMALS, Feature.TANGENTS, Feature.COLORS),
 }
 """Mapping of MCSA versions to feature flags (version floor semantics)."""

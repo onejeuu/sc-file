@@ -84,6 +84,8 @@ switch( version ) {
     case 10.0:
     case 11.0:
     case 12.0:
+    case 13.0:
+    case 14.0:
     case 15.0:
         FlagsV9 flags <name="Flags", fgcolor=cAqua>; break;
     default:
@@ -161,10 +163,11 @@ typedef struct {
 
     uint polygonCount <name="Polygon Count", bgcolor=cLtGreen>;
 
-    if ( version >= 15.0 ) {
+    if ( version >= 13.0 )
         bool hasBlendShapes <name="Blend Shape Flag">;
-        if ( hasBlendShapes ) BlendShapeMapping blendShapeMapping <name="Blend Shape Mapping">;
-    }
+
+    if ( version >= 15.0 && flags.SKELETON && hasBlendShapes )
+        BlendShapeMapping blendShapeMapping <name="Blend Shape Mapping">;
 
     if ( flags.UV )
         float mipFactor <name="Mip Factor">;
