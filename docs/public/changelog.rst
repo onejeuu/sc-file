@@ -26,6 +26,11 @@ v6.8.0 (2026-12-26)
 * **Docs**: revised project documentation, including architecture, development principles, resource organisation, format descriptions, FAQ and usage guides.
 * **Development**: revised contribution guidelines.
 
+🐛 Fixed
+----------------------------------------
+
+* ``Registry``: fixed format conversion registration failing due to evaluating a ``property`` on decoder classes instead of instances.
+
 
 
 .. _v6.7.0:
